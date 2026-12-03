@@ -1,0 +1,12 @@
+server:
+  port: 6001
+spring:
+  application:
+    name: leadnews-admin-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+        file-extension: yml
