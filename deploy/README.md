@@ -1,0 +1,58 @@
+# Docker Compose 远程部署
+
+本方案使用 Docker Compose 部署仓库中的 10 个 Spring Boot 应用。部署脚本先在 Java 8 构建容器中一次性构建所选 Maven 模块，再生成各服务的运行镜像并启动服务。镜像按顺序构建，以降低峰值内存。
+
+Nacos 和数据中间件由外部实例提供。本 Compose 文件不会创建或初始化数据库、Elasticsearch、MongoDB、Kafka、MinIO、Redis、Seata 或 XXL-Job。请通过 `.env` 和 Nacos 服务配置，将应用指向现有实例。
+
+## 部署要求
+
+- Linux 虚拟机，已安装 Docker Engine 和 Docker Compose v2 插件。
+- 虚拟机可访问 Docker Hub 和项目使用的 Maven 仓库。
+- 已有 Nacos 及目标服务依赖的中间件，且这些实例能从 Docker 容器网络访问。
+- 如果宿主机有 16 GB 内存并准备启动全部应用，Docker/WSL 内存上限可先设为 8 GB。所有应用容器的内存上限合计约 6 GB；若 Nacos 和数据中间件也运行在这台虚拟机上，还要为 Docker、Maven 构建和中间件预留空间。
+
+## 配置
+
+在部署虚拟机的仓库根目录执行：
+
+```sh
+cp .env.example .env
+```
+
+编辑 `.env`，填写 `NACOS_SERVER_ADDR`、Redis 和 MinIO 凭据，以及网关绑定地址。地址必须能从容器访问。不要把运行在虚拟机宿主机上的服务写成 `localhost`；应填写虚拟机可访问的 IP 地址或 DNS 名称。`.env` 已加入 Git 忽略规则，不会提交到仓库。
+
+数据库、Elasticsearch、MongoDB、Kafka、Seata 和 XXL-Job 的地址从 Nacos 读取。请更新相关 Nacos 配置，确保这些地址可从 Compose 网络访问。不要把真实凭据写入已提交的 Compose 文件。
+
+网关默认只绑定到 `127.0.0.1`。请在前面配置支持 TLS 的反向代理；或者将 `GATEWAY_BIND_IP` 设为虚拟机的内网接口地址，并通过虚拟机防火墙限制 `51601`、`6001` 和 `51602` 端口的访问范围。后端服务端口不会映射到宿主机；服务之间通过 Compose 网络和 Nacos 通信。
+
+## 部署
+
+```sh
+chmod +x deploy/deploy.sh
+./deploy/deploy.sh all
+```
+
+脚本只打包应用模块，并跳过远程虚拟机上的测试执行；随后逐个构建镜像，再启动三个服务分组。已有的数据容器不会被停止或修改。
+
+如需减少运行时内存，可只部署部分服务：
+
+```sh
+./deploy/deploy.sh core
+./deploy/deploy.sh search
+./deploy/deploy.sh admin
+./deploy/deploy.sh wemedia
+```
+
+`search` 只构建并启动 search。`core` 会启动 APP 网关以及 user、article、behavior、schedule 和 search 服务。admin 和 wemedia 各自使用独立分组。
+
+## 日常运维
+
+```sh
+docker compose -f deploy/compose.yaml ps
+docker compose -f deploy/compose.yaml logs -f search
+docker stats
+```
+
+`.env` 中的默认堆上限为：普通服务 384 MB，search、article、wemedia 为 512 MB，网关为 256 MB。容器内存上限还为元空间、线程和直接缓冲区留有余量。如果日志显示 Java 堆内存不足，应同时提高对应服务的 `JAVA_OPTS` 和 `mem_limit`，并确保堆上限低于容器内存上限。
+
+Compose 的容器内存上限约束运行中的容器。Maven 构建容器上限为 1.5 GB，Java 堆上限为 1 GB。若虚拟机内存较小，或希望降低部署期间的峰值内存和停机时间，可在 CI 中构建并推送运行镜像，再在虚拟机上执行 `docker compose pull` 和 `docker compose up -d`，避免在虚拟机上编译。

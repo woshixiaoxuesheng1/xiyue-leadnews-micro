@@ -1,0 +1,192 @@
+x-app-defaults: &app-defaults
+  restart: unless-stopped
+  init: true
+  environment: &app-environment
+    NACOS_SERVER_ADDR: ${NACOS_SERVER_ADDR:?Set NACOS_SERVER_ADDR in .env}
+    SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: ${NACOS_USERNAME:-}
+    SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: ${NACOS_PASSWORD:-}
+    SPRING_CLOUD_NACOS_CONFIG_USERNAME: ${NACOS_USERNAME:-}
+    SPRING_CLOUD_NACOS_CONFIG_PASSWORD: ${NACOS_PASSWORD:-}
+    NACOS_USERNAME: ${NACOS_USERNAME:-}
+    NACOS_PASSWORD: ${NACOS_PASSWORD:-}
+    SEATA_REGISTRY_NACOS_USERNAME: ${NACOS_USERNAME:-}
+    SEATA_REGISTRY_NACOS_PASSWORD: ${NACOS_PASSWORD:-}
+    REDIS_HOST: ${REDIS_HOST:-192.168.200.128}
+    REDIS_PORT: ${REDIS_PORT:-6379}
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    REDISSON_ADDRESS: ${REDISSON_ADDRESS:-redis://192.168.200.128:6379}
+    SPRING_REDIS_HOST: ${REDIS_HOST:-192.168.200.128}
+    SPRING_REDIS_PORT: ${REDIS_PORT:-6379}
+    SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    SPRING_REDISSON_ADDRESS: ${REDISSON_ADDRESS:-redis://192.168.200.128:6379}
+    SPRING_REDISSON_PASSWORD: ${REDIS_PASSWORD:-}
+    MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://192.168.200.128:9000}
+    MINIO_READ_PATH: ${MINIO_READ_PATH:-http://192.168.200.128:9000}
+    MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minio}
+    MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+    MINIO_BUCKET: ${MINIO_BUCKET:-leadnews}
+    JAVA_OPTS: ${APP_JAVA_OPTS:--Xms128m -Xmx384m}
+  logging: &app-logging
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: "3"
+  networks: [leadnews]
+  stop_grace_period: 30s
+
+services:
+  # Build the Maven reactor once. deploy.sh selects only the modules needed
+  # for the requested profile and skips test execution on the remote VM.
+  maven-build:
+    image: maven:3.10.2-eclipse-temurin-8-noble
+    profiles: [build]
+    working_dir: /workspace
+    entrypoint: ["/bin/sh", "-c"]
+    command: >-
+      mvn -B -DskipTests -pl "$$APP_MODULES" -am package
+    environment:
+      APP_MODULES: ${APP_MODULES:-xiyue-leadnews-service/xiyue-leadnews-user}
+      MAVEN_OPTS: ${MAVEN_OPTS:--Xms128m -Xmx1024m}
+    volumes:
+      - ..:/workspace
+      - maven-repository:/root/.m2
+    mem_limit: 1536m
+    restart: "no"
+
+  user:
+    <<: *app-defaults
+    image: xiyue/leadnews-user:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-service/xiyue-leadnews-user/target/xiyue-leadnews-user-1.0-SNAPSHOT.jar
+    profiles: [core]
+    mem_limit: 640m
+
+  article:
+    <<: *app-defaults
+    image: xiyue/leadnews-article:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-service/xiyue-leadnews-article/target/xiyue-leadnews-article-1.0-SNAPSHOT.jar
+    profiles: [core]
+    mem_limit: 768m
+    environment:
+      <<: *app-environment
+      JAVA_OPTS: ${APP_LARGE_JAVA_OPTS:--Xms128m -Xmx512m}
+
+  behavior:
+    <<: *app-defaults
+    image: xiyue/leadnews-behavior:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-service/xiyue-leadnews-behavior/target/xiyue-leadnews-behavior-1.0-SNAPSHOT.jar
+    profiles: [core]
+
+  schedule:
+    <<: *app-defaults
+    image: xiyue/leadnews-schedule:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-service/xiyue-leadnews-schedule/target/xiyue-leadnews-schedule-1.0-SNAPSHOT.jar
+    profiles: [core]
+
+  search:
+    <<: *app-defaults
+    image: xiyue/leadnews-search:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-service/xiyue-leadnews-search/target/xiyue-leadnews-search-1.0-SNAPSHOT.jar
+    profiles: [core]
+    mem_limit: 768m
+    environment:
+      <<: *app-environment
+      JAVA_OPTS: ${APP_LARGE_JAVA_OPTS:--Xms128m -Xmx512m}
+
+  admin:
+    <<: *app-defaults
+    image: xiyue/leadnews-admin:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-service/xiyue-leadnews-admin/target/xiyue-leadnews-admin-1.0-SNAPSHOT.jar
+    profiles: [admin]
+
+  wemedia:
+    <<: *app-defaults
+    image: xiyue/leadnews-wemedia:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-service/xiyue-leadnews-wemedia/target/xiyue-leadnews-wemedia-1.0-SNAPSHOT.jar
+    profiles: [wemedia]
+    mem_limit: 768m
+    environment:
+      <<: *app-environment
+      JAVA_OPTS: ${APP_LARGE_JAVA_OPTS:--Xms128m -Xmx512m}
+
+  app-gateway:
+    <<: *app-defaults
+    image: xiyue/leadnews-app-gateway:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-gateway/xiyue-leadnews-APP-gateway/target/xiyue-leadnews-APP-gateway-1.0-SNAPSHOT.jar
+    profiles: [core]
+    mem_limit: 384m
+    environment:
+      <<: *app-environment
+      JAVA_OPTS: ${APP_GATEWAY_JAVA_OPTS:--Xms64m -Xmx256m}
+    ports:
+      - "${GATEWAY_BIND_IP:-127.0.0.1}:51601:51601"
+
+  admin-gateway:
+    <<: *app-defaults
+    image: xiyue/leadnews-admin-gateway:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-gateway/xiyue-leadnews-admin-gateway/target/xiyue-leadnews-admin-gateway-1.0-SNAPSHOT.jar
+    profiles: [admin]
+    mem_limit: 384m
+    environment:
+      <<: *app-environment
+      JAVA_OPTS: ${APP_GATEWAY_JAVA_OPTS:--Xms64m -Xmx256m}
+    ports:
+      - "${GATEWAY_BIND_IP:-127.0.0.1}:6001:6001"
+
+  wemedia-gateway:
+    <<: *app-defaults
+    image: xiyue/leadnews-wemedia-gateway:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.runtime
+      args:
+        JAR_FILE: xiyue-leadnews-gateway/xiyue-leadnews-wemedia-gateway/target/xiyue-leadnews-wemedia-gateway-1.0-SNAPSHOT.jar
+    profiles: [wemedia]
+    mem_limit: 384m
+    environment:
+      <<: *app-environment
+      JAVA_OPTS: ${APP_GATEWAY_JAVA_OPTS:--Xms64m -Xmx256m}
+    ports:
+      - "${GATEWAY_BIND_IP:-127.0.0.1}:51602:51602"
+
+networks:
+  leadnews:
+    driver: bridge
+
+volumes:
+  maven-repository:
