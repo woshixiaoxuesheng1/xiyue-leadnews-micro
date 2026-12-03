@@ -56,3 +56,29 @@ docker stats
 `.env` 中的默认堆上限为：普通服务 384 MB，search、article、wemedia 为 512 MB，网关为 256 MB。容器内存上限还为元空间、线程和直接缓冲区留有余量。如果日志显示 Java 堆内存不足，应同时提高对应服务的 `JAVA_OPTS` 和 `mem_limit`，并确保堆上限低于容器内存上限。
 
 Compose 的容器内存上限约束运行中的容器。Maven 构建容器上限为 1.5 GB，Java 堆上限为 1 GB。若虚拟机内存较小，或希望降低部署期间的峰值内存和停机时间，可在 CI 中构建并推送运行镜像，再在虚拟机上执行 `docker compose pull` 和 `docker compose up -d`，避免在虚拟机上编译。
+
+## app 端文章详情页前端
+
+文章详情页由 article 服务用 `article.ftl` 静态化后写入 MinIO 的 `leadnews` 桶，页面以 `/leadnews/js/*`、`/leadnews/css/*` 绝对路径引用资源，因此前端资源必须以 `js/`、`css/` 前缀落在同一个桶里。
+
+前端代码所在位置：`app-web/leadnews`（与仓库同级目录，独立维护）
+
+- `js/index.js`：详情页全部交互逻辑（行为回显、点赞、不喜欢、收藏、关注、分享、阅读上报、评论与回复）
+- `css/index.css`：详情页样式
+- `js/vue.min.js`、`js/vant.min.js`、`js/axios.min.js`、`css/vant.css`：本地依赖，离线可用
+- `demo.html`：由 `article.ftl` 派生的离线预览页，用于不依赖 MinIO 的联调
+
+资源上传到 MinIO：
+
+```sh
+MINIO_ENDPOINT=http://192.168.200.128:9000 MINIO_AK=minioadmin MINIO_SK=minioadmin ./deploy/upload-h5.sh
+```
+
+本地联调（无 nginx、无 Nacos 也能跑通前端 → 微服务）：
+
+```sh
+node deploy/dev-proxy.js
+# 打开 http://127.0.0.1:8802/leadnews/demo.html?articleId=<文章id>&authorId=<作者id>&token=<app登录token>
+```
+
+代理会把 `/app/<service>/api/v1/**` 转发到对应服务端口，并按网关同样的规则从 token 解析 `userId` 请求头。
