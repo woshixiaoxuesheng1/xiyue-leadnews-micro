@@ -1,0 +1,42 @@
+server:
+  port: 51803
+spring:
+  application:
+    name: leadnews-wemedia
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+        file-extension: yml
+  redis:
+    host: ${REDIS_HOST:192.168.200.128}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:leadnews}
+  redisson:
+    address: ${REDISSON_ADDRESS:redis://192.168.200.128:6379}
+
+minio:
+  accessKey: ${MINIO_ACCESS_KEY:minio}
+  secretKey: ${MINIO_SECRET_KEY:minio123}
+  bucket: ${MINIO_BUCKET:leadnews}
+  endpoint: ${MINIO_ENDPOINT:http://192.168.200.128:9000}
+  readPath: ${MINIO_READ_PATH:http://192.168.200.128:9000}
+seata:
+  enabled: true
+  # 事务分组名称
+  tx-service-group: leadnews_tx_group
+  # 事务分组映射到 Seata Server 的集群
+  service:
+    vgroup-mapping:
+      leadnews_tx_group: default
+  # 注册中心
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+      group: DEFAULT_GROUP
+      namespace: ""
+      cluster: default
