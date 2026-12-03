@@ -1,0 +1,41 @@
+server:
+  port: 51802
+spring:
+  application:
+    name: leadnews-article
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+        file-extension: yml
+    redis:
+      host: ${REDIS_HOST:192.168.200.128}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:leadnews}
+    redisson:
+      address: ${REDISSON_ADDRESS:redis://192.168.200.128:6379}
+  # 本地默认数据源，Nacos 上的同名配置会覆盖此处，便于脱离 Nacos 单机联调
+  datasource:
+    driver-class-name: com.mysql.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/leadnews_article?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:123456}
+seata:
+  enabled: true
+  # 事务分组名称
+  tx-service-group: leadnews_tx_group
+  # 事务分组映射到 Seata Server 的集群
+  service:
+    vgroup-mapping:
+      leadnews_tx_group: default
+  # 注册中心
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+      group: DEFAULT_GROUP
+      namespace: ""
+      cluster: default
