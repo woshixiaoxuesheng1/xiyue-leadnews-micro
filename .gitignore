@@ -1,0 +1,28 @@
+# Maven
+target/
+*.jar
+*.war
+
+# IDEA
+.idea/
+*.iml
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# 日志
+*.log
+logs/
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 临时文件
+*.tmp
+
+# 环境配置（根据项目情况决定）
+.env

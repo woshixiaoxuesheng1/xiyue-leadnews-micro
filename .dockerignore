@@ -1,0 +1,11 @@
+.git
+.idea
+.aws
+.env
+.env.*
+*.log
+hs_err_pid*
+replay_pid*
+logs/
+**/target/**
+!**/target/*.jar
