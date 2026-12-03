@@ -22,7 +22,7 @@
 
         <van-row type="flex" align="center" class="article-header">
             <van-col span="3">
-                <van-image round class="article-avatar" src="https://p3.pstatp.com/thumb/1480/7186611868"></van-image>
+                <van-image round class="article-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23eceef1'/><circle cx='50' cy='36' r='17' fill='%23c2c6cc'/><path d='M15 94c0-19 16-29 35-29s35 10 35 29z' fill='%23c2c6cc'/></svg>"></van-image>
             </van-col>
             <van-col span="16">
                 <div v-html="authorName"></div>
@@ -63,7 +63,7 @@
                   @load="onLoadArticleComments">
             <van-row id="#comment-view" type="flex" class="article-comment" v-for="(item, index) in comments" :key="index">
                 <van-col span="3">
-                    <van-image round src="https://p3.pstatp.com/thumb/1480/7186611868" class="article-avatar"></van-image>
+                    <van-image round class="article-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23eceef1'/><circle cx='50' cy='36' r='17' fill='%23c2c6cc'/><path d='M15 94c0-19 16-29 35-29s35 10 35 29z' fill='%23c2c6cc'/></svg>"></van-image>
                 </van-col>
                 <van-col span="21">
                     <van-row type="flex" align="center" justify="space-between">
@@ -122,7 +122,7 @@
             <van-row id="#comment-reply-view" type="flex" class="article-comment-reply"
                      v-for="(item, index) in commentReplies" :key="index">
                 <van-col span="3">
-                    <van-image round src="https://p3.pstatp.com/thumb/1480/7186611868" class="article-avatar"></van-image>
+                    <van-image round class="article-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23eceef1'/><circle cx='50' cy='36' r='17' fill='%23c2c6cc'/><path d='M15 94c0-19 16-29 35-29s35 10 35 29z' fill='%23c2c6cc'/></svg>"></van-image>
                 </van-col>
                 <van-col span="21">
                     <van-row type="flex" align="center" justify="space-between">
