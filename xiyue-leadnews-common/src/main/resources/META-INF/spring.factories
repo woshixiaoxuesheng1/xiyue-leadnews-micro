@@ -1,0 +1,10 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+  com.xiyue.common.exception.ExceptionCatch,\
+  com.xiyue.common.swagger.SwaggerConfiguration,\
+  com.xiyue.common.aliyun.GreenImageScan,\
+  com.xiyue.common.aliyun.GreenTextScan,\
+  com.xiyue.common.redis.CacheService,\
+  com.xiyue.common.jackson.InitJacksonConfig
+
+#告诉 Spring Boot，当前公共模块提供了哪些自动配置类，让其他引入该模块的项目能够自动加载这些类。
+

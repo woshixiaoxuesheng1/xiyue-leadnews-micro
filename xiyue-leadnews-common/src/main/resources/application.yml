@@ -1,0 +1,20 @@
+#全局端口定义server:
+# 全局字符集设置
+spring:
+  http:
+    encoding:
+      force: true
+      charset: utf-8
+      enabled: true
+  aop:
+    proxy-target-class: true
+  redis:
+    host: ${REDIS_HOST:192.168.200.128}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:leadnews}
+  redisson:
+    address: ${REDISSON_ADDRESS:redis://192.168.200.128:6379}
+server:
+  tomcat:
+    uri-encoding: utf-8
+
