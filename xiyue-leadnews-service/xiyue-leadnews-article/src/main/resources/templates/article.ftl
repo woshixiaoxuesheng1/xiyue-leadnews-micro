@@ -38,7 +38,7 @@
         <van-row class="article-content">
             <#if content??>
                 <#list content as item>
-                    <#if item.type='text'>
+                    <#if item.type?? && item.type == "text">
                         <van-col span="24" class="article-text">${item.value}</van-col>
                     <#else>
                         <van-col span="24" class="article-image">
@@ -109,7 +109,7 @@
                         @click="handleClickArticleCollection"></van-button>
         </van-col>
         <van-col span="3">
-            <van-button icon="share-o"></van-button>
+            <van-button icon="share-o" @click="handleClickArticleShare"></van-button>
         </van-col>
     </van-row>
 
