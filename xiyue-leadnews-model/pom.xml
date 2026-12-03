@@ -1,0 +1,59 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>xiyue-leadnews-micro</artifactId>
+        <groupId>com.xiyue</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>xiyue-leadnews-model</artifactId>
+    <packaging>jar</packaging>
+
+    <name>xiyue-leadnews-model</name>
+
+    <dependencies>
+        <!--
+           这里只保留 mybatis-plus 的「注解包」：model 里的 pojo 仅使用
+           @TableName / @TableId / @TableField 等注解，不需要 JDBC、连接池和自动装配。
+           数据库相关依赖（mybatis-plus-boot-starter、mysql 驱动）已下放到真正连库的服务
+           （user / article / wemedia / schedule / admin），不再由 model 无差别传给所有服务。
+        -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-annotation</artifactId>
+        </dependency>
+        <!-- WmNews 使用了 org.apache.ibatis.type.Alias，需要 mybatis 核心包；
+             它只是 API，不包含 spring-boot-starter-jdbc，不会触发数据源自动装配 -->
+        <dependency>
+            <groupId>org.mybatis</groupId>
+            <artifactId>mybatis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.springfox</groupId>
+            <artifactId>springfox-swagger2</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.springfox</groupId>
+            <artifactId>springfox-swagger-ui</artifactId>
+        </dependency>
+        <!-- 接口测试swagger依赖 自动生成文档-->
+
+        <!-- model 中的搜索实体类（ApUserSearch、ApAssociateWords）使用了 @Document，需要 mongodb 依赖 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-mongodb</artifactId>
+        </dependency>
+
+    </dependencies>
+</project>
