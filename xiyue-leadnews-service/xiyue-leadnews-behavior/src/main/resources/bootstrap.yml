@@ -1,0 +1,24 @@
+server:
+  port: 51805
+spring:
+  application:
+    name: leadnews-behavior
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:192.168.200.128:8848}
+        file-extension: yml
+  # 行为明细表与 ap_article 同库，本地默认值，可被 Nacos / 环境变量覆盖
+  datasource:
+    driver-class-name: com.mysql.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/leadnews_article?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:123456}
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
