@@ -50,13 +50,26 @@ case "$MODE" in
     ;;
 esac
 
-echo "Building Maven modules for '$MODE' (tests are skipped on the deployment VM)..."
-"${compose[@]}" run --rm --no-deps -e "APP_MODULES=$modules" maven-build
+if [[ "${SKIP_MAVEN:-0}" == "1" ]]; then
+  echo "SKIP_MAVEN=1, skip the Maven container and use existing target/*.jar"
+  for module in $(echo "$modules" | tr ',' ' '); do
+    if ! compgen -G "$ROOT_DIR/$module/target/*.jar" > /dev/null; then
+      echo "Missing jar under $module/target, run 'mvn -o -pl $module -am package -DskipTests' first." >&2
+      exit 1
+    fi
+  done
+else
+  echo "Building Maven modules for '$MODE' (tests are skipped on the deployment VM)..."
+  "${compose[@]}" run --rm --no-deps -e "APP_MODULES=$modules" maven-build
+fi
 
 echo "Building runtime images sequentially..."
 for service in "${services[@]}"; do
   "${compose[@]}" "${profile_args[@]}" build "$service"
 done
+
+echo "Starting Redis (built-in, shares the leadnews network)..."
+"${compose[@]}" up -d --no-build redis
 
 echo "Starting '$MODE' services..."
 "${compose[@]}" "${profile_args[@]}" up -d --no-build "${services[@]}"

@@ -2,7 +2,9 @@
 
 本方案使用 Docker Compose 部署仓库中的 10 个 Spring Boot 应用。部署脚本先在 Java 8 构建容器中一次性构建所选 Maven 模块，再生成各服务的运行镜像并启动服务。镜像按顺序构建，以降低峰值内存。
 
-Nacos 和数据中间件由外部实例提供。本 Compose 文件不会创建或初始化数据库、Elasticsearch、MongoDB、Kafka、MinIO、Redis、Seata 或 XXL-Job。请通过 `.env` 和 Nacos 服务配置，将应用指向现有实例。
+Nacos 和数据中间件由外部实例提供，**Redis 除外**——它已作为 `redis` 服务并入本 Compose 文件，
+随应用一起启动。Compose 不会创建或初始化数据库、Elasticsearch、MongoDB、Kafka、MinIO、Seata 或 XXL-Job，
+请通过 `.env` 和 Nacos 服务配置，将应用指向现有实例。
 
 ## 部署要求
 
@@ -44,6 +46,15 @@ chmod +x deploy/deploy.sh
 ```
 
 `search` 只构建并启动 search。`core` 会启动 APP 网关以及 user、article、behavior、schedule 和 search 服务。admin 和 wemedia 各自使用独立分组。
+
+如果虚拟机没有外网、容器里拉不到 Maven 依赖，先在能构建的机器上打包，把仓库（包含各模块 `target/*.jar`）
+同步到虚拟机，再跳过容器内构建直接打镜像：
+
+```sh
+SKIP_MAVEN=1 ./deploy/deploy.sh core
+```
+
+脚本会先校验各模块的 jar 是否存在，缺哪个就报出对应模块；随后仍会逐个构建运行镜像并启动 Redis 与服务。
 
 ## 日常运维
 
@@ -128,21 +139,26 @@ node deploy/e2e-mine.js 9333 <app登录token>
 bash deploy/seed-mine.sh
 ```
 
-## Redis 持久化
+## Redis（已并入 deploy/compose.yaml）
 
 点赞、收藏、阅读等行为依赖 Redis 做判重与计数缓存，进程重启或容器重建不能丢数据。
-仓库里的 `deploy/redis/` 提供了一套带持久化的 Redis 编排：
+Redis 现在是 `deploy/compose.yaml` 里的一个服务，不再单独维护 compose 文件：
 
-- `redis.conf`：同时开启 RDB 与 AOF
+- 配置文件：`deploy/redis/redis.conf`，只读挂载到容器 `/usr/local/etc/redis/redis.conf`
   - `appendonly yes` + `appendfsync everysec`：崩溃最多丢 1 秒
-  - `save 60 1 / 300 10 / 600 10000`：原默认是 `3600 1`（1 小时才落盘），已收紧到 60 秒
+  - `save 60 1 / 300 10 / 600 10000`：默认是 1 小时才落盘，已收紧到 60 秒
   - `maxmemory 0` + `noeviction`：行为数据量小，避免淘汰掉判重记录
-- `compose.yaml`：配置文件以只读方式挂载，数据落在命名卷 `xiyue-redis-data` 的 `/data`
+- 数据卷：命名卷 `xiyue-redis-data` 挂在 `/data`，RDB/AOF 不随容器删除丢失
+- 密码：由 `.env` 的 `REDIS_PASSWORD` 通过 `--requirepass` 传入（默认 `leadnews`）
+- 网络：默认只在 Compose 网络内暴露，不占用宿主机 6379；宿主机需要直连时打开 compose 里注释掉的 `ports`
 
-启动：
+业务容器的 `REDIS_HOST` 默认值已改为 `redis`（服务名）。要用外部 Redis，
+在 `.env` 里把 `REDIS_HOST`、`REDISSON_ADDRESS` 指向外部实例即可，内置 redis 容器可以不起。
+
+单独操作：
 
 ```sh
-docker compose -f deploy/redis/compose.yaml up -d
+docker compose -f deploy/compose.yaml up -d redis
 docker exec -it xiyue-redis redis-cli -a leadnews INFO persistence
 ```
 
@@ -158,4 +174,4 @@ docker exec -it xiyue-redis redis-cli -a leadnews get persistence-check   # 应�
 
 > 注意：如果 Redis 直接 `redis-server` 启动而没带配置文件，`CONFIG SET appendonly yes`
 > 只在当前进程内生效，重启后会退回默认值（AOF 关闭、RDB 1 小时）。
-> 必须用上面的 compose 或 `redis-server /path/redis.conf` 启动，持久化才是永久的。
+> 必须用 compose 或 `redis-server /path/redis.conf` 启动，持久化才是永久的。

@@ -11,15 +11,15 @@ x-app-defaults: &app-defaults
     NACOS_PASSWORD: ${NACOS_PASSWORD:-}
     SEATA_REGISTRY_NACOS_USERNAME: ${NACOS_USERNAME:-}
     SEATA_REGISTRY_NACOS_PASSWORD: ${NACOS_PASSWORD:-}
-    REDIS_HOST: ${REDIS_HOST:-192.168.200.128}
+    REDIS_HOST: ${REDIS_HOST:-redis}
     REDIS_PORT: ${REDIS_PORT:-6379}
-    REDIS_PASSWORD: ${REDIS_PASSWORD:-}
-    REDISSON_ADDRESS: ${REDISSON_ADDRESS:-redis://192.168.200.128:6379}
-    SPRING_REDIS_HOST: ${REDIS_HOST:-192.168.200.128}
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-leadnews}
+    REDISSON_ADDRESS: ${REDISSON_ADDRESS:-redis://redis:6379}
+    SPRING_REDIS_HOST: ${REDIS_HOST:-redis}
     SPRING_REDIS_PORT: ${REDIS_PORT:-6379}
-    SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD:-}
-    SPRING_REDISSON_ADDRESS: ${REDISSON_ADDRESS:-redis://192.168.200.128:6379}
-    SPRING_REDISSON_PASSWORD: ${REDIS_PASSWORD:-}
+    SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD:-leadnews}
+    SPRING_REDISSON_ADDRESS: ${REDISSON_ADDRESS:-redis://redis:6379}
+    SPRING_REDISSON_PASSWORD: ${REDIS_PASSWORD:-leadnews}
     MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://192.168.200.128:9000}
     MINIO_READ_PATH: ${MINIO_READ_PATH:-http://192.168.200.128:9000}
     MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minio}
@@ -35,6 +35,36 @@ x-app-defaults: &app-defaults
   stop_grace_period: 30s
 
 services:
+  # ---------------------------------------------------------------------------
+  # Redis：随编排一起启动，业务容器通过服务名 redis 访问。
+  # 配置文件挂载 deploy/redis/redis.conf，同时开启 RDB 与 AOF；
+  # 数据落在命名卷 xiyue-redis-data，容器重建不丢。
+  #
+  # 默认不映射宿主机端口，避免和已有 Redis 抢 6379；
+  # 需要从宿主机直连（例如本机调试）时，取消下面 ports 的注释。
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:8-alpine
+    container_name: xiyue-redis
+    restart: unless-stopped
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:-leadnews}"]
+    # ports:
+    #   - "${REDIS_BIND_IP:-127.0.0.1}:6379:6379"
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-leadnews}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "3"
+    networks: [leadnews]
+
   # Build the Maven reactor once. deploy.sh selects only the modules needed
   # for the requested profile and skips test execution on the remote VM.
   maven-build:
@@ -190,3 +220,5 @@ networks:
 
 volumes:
   maven-repository:
+  redis-data:
+    name: xiyue-redis-data
