@@ -52,4 +52,10 @@ public class ApUserController {
         }
         return apUserService.isFollow(userId, authorId);
     }
+
+    @GetMapping("/statistics")
+    @ApiOperation("个人中心统计：关注/粉丝/收藏/点赞/评论")
+    public ResponseResult statistics() {
+        return apUserService.statistics();
+    }
 }

@@ -30,4 +30,9 @@ public interface ApUserService extends IService<ApUser> {
      * @param authorId 作者id
      */
     ResponseResult isFollow(Integer userId, Integer authorId);
+
+    /**
+     * 当前用户个人中心统计：关注、粉丝、收藏、点赞、评论
+     */
+    ResponseResult statistics();
 }

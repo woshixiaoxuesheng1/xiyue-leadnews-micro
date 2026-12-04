@@ -12,7 +12,9 @@ import com.xiyue.model.user.pojos.ApUserFollow;
 import com.xiyue.user.mapper.ApUserFanMapper;
 import com.xiyue.user.mapper.ApUserFollowMapper;
 import com.xiyue.user.mapper.ApUserMapper;
+import com.xiyue.user.mapper.ApUserStatisticsMapper;
 import com.xiyue.user.service.ApUserService;
+import com.xiyue.utils.common.thread.AppThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
@@ -37,6 +39,9 @@ public class ApUserServiceImpl extends ServiceImpl<ApUserMapper, ApUser> impleme
 
     @Autowired
     private ApUserFanMapper apUserFanMapper;
+
+    @Autowired
+    private ApUserStatisticsMapper apUserStatisticsMapper;
 
     @Override
     public ResponseResult login(LoginDto dto) {
@@ -169,5 +174,27 @@ public class ApUserServiceImpl extends ServiceImpl<ApUserMapper, ApUser> impleme
                 .eq("user_id", userId)
                 .eq("follow_id", authorId));
         return ResponseResult.okResult(count > 0);
+    }
+
+    @Override
+    public ResponseResult statistics() {
+        ApUser user = AppThreadLocalUtil.getUser();
+        if (user == null || user.getId() == null || user.getId() <= 0) {
+            return ResponseResult.errorResult(AppHttpCodeEnum.NEED_LOGIN);
+        }
+        Integer userId = user.getId();
+        ApUser detail = getById(userId);
+
+        Map<String, Object> data = new HashMap<>(8);
+        data.put("id", userId);
+        data.put("name", detail != null && StringUtils.hasText(detail.getName())
+                ? detail.getName() : "用户" + userId);
+        data.put("image", detail == null ? null : detail.getImage());
+        data.put("follow", apUserStatisticsMapper.countFollow(userId));
+        data.put("fan", apUserStatisticsMapper.countFan(userId));
+        data.put("collection", apUserStatisticsMapper.countCollection(userId));
+        data.put("like", apUserStatisticsMapper.countLike(userId));
+        data.put("comment", apUserStatisticsMapper.countComment(userId));
+        return ResponseResult.okResult(data);
     }
 }
