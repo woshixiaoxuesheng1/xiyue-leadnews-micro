@@ -11,6 +11,8 @@ import com.xiyue.model.comment.dtos.CommentLoadDto;
 import com.xiyue.model.comment.dtos.CommentSaveDto;
 import com.xiyue.model.comment.pojos.ApComment;
 import com.xiyue.model.comment.pojos.ApCommentLike;
+import com.xiyue.model.comment.vos.CommentMineVo;
+import com.xiyue.model.common.dtos.PageDto;
 import com.xiyue.model.common.dtos.ResponseResult;
 import com.xiyue.model.common.enums.AppHttpCodeEnum;
 import com.xiyue.model.user.pojos.ApUser;
@@ -207,5 +209,26 @@ public class ApCommentServiceImpl implements ApCommentService {
             log.warn("查询用户昵称失败，userId={}", userId, e);
         }
         return "用户" + userId;
+    }
+
+    @Override
+    public ResponseResult mine(PageDto dto) {
+        ApUser user = AppThreadLocalUtil.getUser();
+        if (user == null || user.getId() == null || user.getId() <= 0) {
+            return ResponseResult.errorResult(AppHttpCodeEnum.NEED_LOGIN);
+        }
+        int pageNum = dto == null || dto.getPageNum() == null || dto.getPageNum() < 1 ? 1 : dto.getPageNum();
+        int pageSize = dto == null || dto.getPageSize() == null || dto.getPageSize() < 1
+                ? 10 : Math.min(dto.getPageSize(), MAX_PAGE_SIZE);
+
+        Page<CommentMineVo> page = apCommentMapper.listByAuthor(
+                new Page<>(pageNum, pageSize), user.getId());
+
+        Map<String, Object> data = new HashMap<>(4);
+        data.put("total", page.getTotal());
+        data.put("pageNum", pageNum);
+        data.put("pageSize", pageSize);
+        data.put("list", page.getRecords());
+        return ResponseResult.okResult(data);
     }
 }

@@ -4,6 +4,7 @@ import com.xiyue.comment.service.ApCommentService;
 import com.xiyue.model.comment.dtos.CommentLikeDto;
 import com.xiyue.model.comment.dtos.CommentLoadDto;
 import com.xiyue.model.comment.dtos.CommentSaveDto;
+import com.xiyue.model.common.dtos.PageDto;
 import com.xiyue.model.common.dtos.ResponseResult;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -42,5 +43,11 @@ public class ApCommentController {
     @ApiOperation("发表评论")
     public ResponseResult save(@RequestBody CommentSaveDto dto) {
         return apCommentService.save(dto);
+    }
+
+    @PostMapping("/mine")
+    @ApiOperation("我的评论")
+    public ResponseResult mine(@RequestBody(required = false) PageDto dto) {
+        return apCommentService.mine(dto);
     }
 }
