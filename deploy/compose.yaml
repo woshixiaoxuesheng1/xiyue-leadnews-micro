@@ -11,6 +11,10 @@ x-app-defaults: &app-defaults
     NACOS_PASSWORD: ${NACOS_PASSWORD:-}
     SEATA_REGISTRY_NACOS_USERNAME: ${NACOS_USERNAME:-}
     SEATA_REGISTRY_NACOS_PASSWORD: ${NACOS_PASSWORD:-}
+    # Nacos 里的连接串写成 jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/...，
+    # 容器里 localhost 不通，这里指向宿主机 MySQL
+    MYSQL_HOST: ${MYSQL_HOST:-192.168.200.128}
+    MYSQL_PORT: ${MYSQL_PORT:-3306}
     REDIS_HOST: ${REDIS_HOST:-redis}
     REDIS_PORT: ${REDIS_PORT:-6379}
     REDIS_PASSWORD: ${REDIS_PASSWORD:-leadnews}

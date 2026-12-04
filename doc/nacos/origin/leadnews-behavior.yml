@@ -1,3 +1,15 @@
 spring:
-  autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+  # 行为明细（ap_article_behavior）与 ap_article 同库，老版本此服务只用 Redis，
+  # 现已落库，必须放开 DataSourceAutoConfiguration（原配置在此处 exclude，会导致
+  # SqlSessionFactory 缺失、服务启动失败）
+  datasource:
+    driver-class-name: com.mysql.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/leadnews_article?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  type-aliases-package: com.xiyue.model.behavior.pojos
+  global-config:
+    db-config:
+      id-type: auto
