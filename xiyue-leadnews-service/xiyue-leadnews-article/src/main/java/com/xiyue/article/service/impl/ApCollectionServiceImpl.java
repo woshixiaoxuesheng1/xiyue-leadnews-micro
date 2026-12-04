@@ -2,6 +2,7 @@ package com.xiyue.article.service.impl;
 
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.xiyue.article.mapper.ApArticleBehaviorMapper;
 import com.xiyue.article.service.ApCollectionService;
 import com.xiyue.common.constants.BehaviorConstants;
@@ -14,6 +15,7 @@ import com.xiyue.model.user.pojos.ApUser;
 import com.xiyue.utils.common.thread.AppThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,58 +51,76 @@ public class ApCollectionServiceImpl implements ApCollectionService {
         }
 
         Long articleId = dto.getEntryId();
-        //查询
-        String collectionJson = (String) cacheService.hGet(BehaviorConstants.COLLECTION_BEHAVIOR + user.getId(), articleId.toString());
-        if (dto.getOperation() == 0 && collectionJson != null) {
-            return ResponseResult.errorResult(AppHttpCodeEnum.PARAM_INVALID, "已收藏");
+        short operation = dto.getOperation() == null ? (short) 0 : dto.getOperation().shortValue();
+
+        // 以唯一索引 (user_id, article_id, behavior_type) 为准切换状态，Redis 仅作加速缓存
+        boolean changed = switchState(user.getId(), articleId, operation);
+        if (!changed) {
+            return ResponseResult.errorResult(
+                    AppHttpCodeEnum.PARAM_INVALID, operation == 0 ? "已收藏" : "尚未收藏");
         }
-        if (dto.getOperation() == 1 && collectionJson == null) {
-            return ResponseResult.errorResult(AppHttpCodeEnum.PARAM_INVALID, "尚未收藏");
-        }
 
-        ApArticleBehavior exist = behaviorMapper.selectOne(new LambdaQueryWrapper<ApArticleBehavior>()
-                .eq(ApArticleBehavior::getUserId, user.getId())
-                .eq(ApArticleBehavior::getArticleId, articleId)
-                .eq(ApArticleBehavior::getBehaviorType, ApArticleBehavior.TYPE_COLLECTION)
-                .last("limit 1"));
-
-        if(dto.getOperation() == 0){
-            log.info("文章收藏，保存key:{},{},{}", articleId, user.getId(), JSON.toJSONString(dto));
-            cacheService.hPut(BehaviorConstants.COLLECTION_BEHAVIOR + user.getId(), articleId.toString(), JSON.toJSONString(dto));
-
-            Date now = new Date();
-            if (exist == null) {
-                ApArticleBehavior behavior = new ApArticleBehavior();
-                behavior.setUserId(user.getId());
-                behavior.setArticleId(articleId);
-                behavior.setBehaviorType(ApArticleBehavior.TYPE_COLLECTION);
-                behavior.setOperation((short) 0);
-                behavior.setCount(1);
-                behavior.setCreatedTime(now);
-                behavior.setUpdatedTime(now);
-                behaviorMapper.insert(behavior);
+        try {
+            if (operation == 0) {
+                log.info("文章收藏，保存key:{},{},{}", articleId, user.getId(), JSON.toJSONString(dto));
+                cacheService.hPut(BehaviorConstants.COLLECTION_BEHAVIOR + user.getId(),
+                        articleId.toString(), JSON.toJSONString(dto));
             } else {
-                ApArticleBehavior update = new ApArticleBehavior();
-                update.setOperation((short) 0);
-                update.setUpdatedTime(now);
-                behaviorMapper.update(update, new LambdaQueryWrapper<ApArticleBehavior>()
-                        .eq(ApArticleBehavior::getId, exist.getId()));
+                log.info("文章取消收藏，删除key:{},{}", articleId, user.getId());
+                cacheService.hDelete(BehaviorConstants.COLLECTION_BEHAVIOR + user.getId(), articleId.toString());
             }
-            behaviorMapper.updateArticleCollection(articleId, 1);
-        }else {
-            log.info("文章取消收藏，删除key:{},{}", articleId, user.getId());
-            cacheService.hDelete(BehaviorConstants.COLLECTION_BEHAVIOR + user.getId(), articleId.toString());
-
-            if (exist != null) {
-                ApArticleBehavior update = new ApArticleBehavior();
-                update.setOperation((short) 1);
-                update.setUpdatedTime(new Date());
-                behaviorMapper.update(update, new LambdaQueryWrapper<ApArticleBehavior>()
-                        .eq(ApArticleBehavior::getId, exist.getId()));
-            }
-            behaviorMapper.updateArticleCollection(articleId, -1);
+        } catch (Exception e) {
+            // 缓存异常不影响已经落库的行为与计数
+            log.warn("同步收藏缓存失败，articleId={}, userId={}", articleId, user.getId(), e);
         }
+
+        behaviorMapper.updateArticleCollection(articleId, operation == 0 ? 1 : -1);
 
         return ResponseResult.okResult(AppHttpCodeEnum.SUCCESS);
+    }
+
+    /**
+     * 切换收藏状态并返回是否真的发生了变化。
+     * 依赖唯一索引保证并发安全：重复收藏/重复取消都不会命中更新行，从而不会重复计数。
+     */
+    private boolean switchState(Integer userId, Long articleId, short operation) {
+        Date now = new Date();
+        if (operation == 0) {
+            // 先把已取消(1)的记录翻回有效(0)
+            int rows = behaviorMapper.update(null, new UpdateWrapper<ApArticleBehavior>()
+                    .set("operation", 0)
+                    .set("updated_time", now)
+                    .eq("user_id", userId)
+                    .eq("article_id", articleId)
+                    .eq("behavior_type", ApArticleBehavior.TYPE_COLLECTION)
+                    .eq("operation", 1));
+            if (rows > 0) {
+                return true;
+            }
+            ApArticleBehavior behavior = new ApArticleBehavior();
+            behavior.setUserId(userId);
+            behavior.setArticleId(articleId);
+            behavior.setBehaviorType(ApArticleBehavior.TYPE_COLLECTION);
+            behavior.setOperation((short) 0);
+            behavior.setCount(1);
+            behavior.setCreatedTime(now);
+            behavior.setUpdatedTime(now);
+            try {
+                behaviorMapper.insert(behavior);
+                return true;
+            } catch (DuplicateKeyException e) {
+                // 唯一索引拦下，说明已收藏
+                return false;
+            }
+        }
+
+        int rows = behaviorMapper.update(null, new UpdateWrapper<ApArticleBehavior>()
+                .set("operation", 1)
+                .set("updated_time", now)
+                .eq("user_id", userId)
+                .eq("article_id", articleId)
+                .eq("behavior_type", ApArticleBehavior.TYPE_COLLECTION)
+                .eq("operation", 0));
+        return rows > 0;
     }
 }

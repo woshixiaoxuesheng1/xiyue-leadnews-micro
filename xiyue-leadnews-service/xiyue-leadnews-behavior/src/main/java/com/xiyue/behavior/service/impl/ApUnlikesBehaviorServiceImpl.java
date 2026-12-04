@@ -44,14 +44,27 @@ public class ApUnlikesBehaviorServiceImpl implements ApUnlikesBehaviorService {
             return ResponseResult.errorResult(AppHttpCodeEnum.NEED_LOGIN);
         }
 
-        if (dto.getType() == 0) {
-            log.info("保存当前key:{} ,{}, {}", dto.getArticleId(), user.getId(), dto);
-            cacheService.hPut(BehaviorConstants.UN_LIKE_BEHAVIOR + dto.getArticleId().toString(), user.getId().toString(), JSON.toJSONString(dto));
-            behaviorRecordService.record(user.getId(), dto.getArticleId(), ApArticleBehavior.TYPE_UNLIKE, (short) 0);
-        } else {
-            log.info("删除当前key:{} ,{}, {}", dto.getArticleId(), user.getId(), dto);
-            cacheService.hDelete(BehaviorConstants.UN_LIKE_BEHAVIOR + dto.getArticleId().toString(), user.getId().toString());
-            behaviorRecordService.record(user.getId(), dto.getArticleId(), ApArticleBehavior.TYPE_UNLIKE, (short) 1);
+        // 以数据库唯一索引为准切换状态，Redis 仅作加速缓存
+        short operation = dto.getType() == null ? (short) 0 : dto.getType().shortValue();
+        boolean changed = behaviorRecordService.switchState(
+                user.getId(), dto.getArticleId(), ApArticleBehavior.TYPE_UNLIKE, operation);
+        if (!changed) {
+            return ResponseResult.errorResult(
+                    AppHttpCodeEnum.PARAM_INVALID, operation == 0 ? "已标记不喜欢" : "尚未标记不喜欢");
+        }
+
+        try {
+            if (operation == 0) {
+                log.info("保存当前key:{} ,{}, {}", dto.getArticleId(), user.getId(), dto);
+                cacheService.hPut(BehaviorConstants.UN_LIKE_BEHAVIOR + dto.getArticleId().toString(),
+                        user.getId().toString(), JSON.toJSONString(dto));
+            } else {
+                log.info("删除当前key:{} ,{}, {}", dto.getArticleId(), user.getId());
+                cacheService.hDelete(BehaviorConstants.UN_LIKE_BEHAVIOR + dto.getArticleId().toString(),
+                        user.getId().toString());
+            }
+        } catch (Exception e) {
+            log.warn("同步不喜欢缓存失败，articleId={}, userId={}", dto.getArticleId(), user.getId(), e);
         }
 
         return ResponseResult.okResult(AppHttpCodeEnum.SUCCESS);

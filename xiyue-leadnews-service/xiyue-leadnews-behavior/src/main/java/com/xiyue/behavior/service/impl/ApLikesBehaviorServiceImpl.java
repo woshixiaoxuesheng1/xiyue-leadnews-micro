@@ -46,35 +46,32 @@ public class ApLikesBehaviorServiceImpl implements ApLikesBehaviorService {
             return ResponseResult.errorResult(AppHttpCodeEnum.NEED_LOGIN);
         }
 
-        //3.点赞  保存数据
-        if (dto.getOperation() == 0) {
-            Object obj = cacheService.hGet(
-                    BehaviorConstants.LIKE_BEHAVIOR + dto.getArticleId().toString(), user.getId().toString());
-            if (obj != null) {
-                return ResponseResult.errorResult(AppHttpCodeEnum.PARAM_INVALID, "已点赞");
-            }
-            // 保存当前key
-            log.info("保存当前key:{} ,{}, {}", dto.getArticleId(), user.getId(), dto);
-            cacheService.hPut(BehaviorConstants.LIKE_BEHAVIOR + dto.getArticleId().toString(), user.getId().toString(), JSON.toJSONString(dto));
-
-            // 落库 + 同步文章点赞数
-            behaviorRecordService.record(user.getId(), dto.getArticleId(), ApArticleBehavior.TYPE_LIKE, (short) 0);
-            behaviorMapper.updateArticleLikes(dto.getArticleId(), 1);
-        } else {
-            // 取消点赞前先校验是否真的点过赞，避免重复取消导致计数被多扣
-            Object obj = cacheService.hGet(
-                    BehaviorConstants.LIKE_BEHAVIOR + dto.getArticleId().toString(), user.getId().toString());
-            if (obj == null) {
-                return ResponseResult.errorResult(AppHttpCodeEnum.PARAM_INVALID, "尚未点赞");
-            }
-            // 删除当前key
-            log.info("删除当前key:{}, {}", dto.getArticleId(), user.getId());
-            cacheService.hDelete(BehaviorConstants.LIKE_BEHAVIOR + dto.getArticleId().toString(), user.getId().toString());
-
-            behaviorRecordService.record(user.getId(), dto.getArticleId(), ApArticleBehavior.TYPE_LIKE, (short) 1);
-            behaviorMapper.updateArticleLikes(dto.getArticleId(), -1);
+        //3.点赞  以数据库唯一索引为准切换状态，Redis 仅作加速缓存
+        short operation = dto.getOperation() == null ? (short) 0 : dto.getOperation().shortValue();
+        boolean changed = behaviorRecordService.switchState(
+                user.getId(), dto.getArticleId(), ApArticleBehavior.TYPE_LIKE, operation);
+        if (!changed) {
+            // 已是目标状态：重复点赞或重复取消，直接拒绝且不改计数
+            return ResponseResult.errorResult(
+                    AppHttpCodeEnum.PARAM_INVALID, operation == 0 ? "已点赞" : "尚未点赞");
         }
 
+        try {
+            if (operation == 0) {
+                log.info("保存当前key:{} ,{}, {}", dto.getArticleId(), user.getId(), dto);
+                cacheService.hPut(BehaviorConstants.LIKE_BEHAVIOR + dto.getArticleId().toString(),
+                        user.getId().toString(), JSON.toJSONString(dto));
+            } else {
+                log.info("删除当前key:{}, {}", dto.getArticleId(), user.getId());
+                cacheService.hDelete(BehaviorConstants.LIKE_BEHAVIOR + dto.getArticleId().toString(),
+                        user.getId().toString());
+            }
+        } catch (Exception e) {
+            // 缓存异常不影响已经落库的行为与计数
+            log.warn("同步点赞缓存失败，articleId={}, userId={}", dto.getArticleId(), user.getId(), e);
+        }
+
+        behaviorMapper.updateArticleLikes(dto.getArticleId(), operation == 0 ? 1 : -1);
 
         return ResponseResult.okResult(AppHttpCodeEnum.SUCCESS);
 
@@ -86,6 +83,9 @@ public class ApLikesBehaviorServiceImpl implements ApLikesBehaviorService {
      * @return
      */
     private boolean checkParam(LikesBehaviorDto dto) {
+        if (dto.getType() == null || dto.getOperation() == null) {
+            return true;
+        }
         if (dto.getType() > 2 || dto.getType() < 0 || dto.getOperation() > 1 || dto.getOperation() < 0) {
             return true;
         }
