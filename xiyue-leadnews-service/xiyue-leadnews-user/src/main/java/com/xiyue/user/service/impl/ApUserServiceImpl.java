@@ -1,17 +1,21 @@
 package com.xiyue.user.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.xiyue.model.behavior.dtos.UserFollowDto;
 import com.xiyue.model.common.dtos.LoginDto;
+import com.xiyue.model.common.dtos.PageDto;
 import com.xiyue.model.common.dtos.ResponseResult;
 import com.xiyue.model.common.enums.AppHttpCodeEnum;
 import com.xiyue.model.user.pojos.ApUser;
 import com.xiyue.model.user.pojos.ApUserFan;
 import com.xiyue.model.user.pojos.ApUserFollow;
+import com.xiyue.model.user.vos.UserRelationVo;
 import com.xiyue.user.mapper.ApUserFanMapper;
 import com.xiyue.user.mapper.ApUserFollowMapper;
 import com.xiyue.user.mapper.ApUserMapper;
+import com.xiyue.user.mapper.ApUserRelationMapper;
 import com.xiyue.user.mapper.ApUserStatisticsMapper;
 import com.xiyue.user.service.ApUserService;
 import com.xiyue.utils.common.thread.AppThreadLocalUtil;
@@ -42,6 +46,9 @@ public class ApUserServiceImpl extends ServiceImpl<ApUserMapper, ApUser> impleme
 
     @Autowired
     private ApUserStatisticsMapper apUserStatisticsMapper;
+
+    @Autowired
+    private ApUserRelationMapper apUserRelationMapper;
 
     @Override
     public ResponseResult login(LoginDto dto) {
@@ -195,6 +202,42 @@ public class ApUserServiceImpl extends ServiceImpl<ApUserMapper, ApUser> impleme
         data.put("collection", apUserStatisticsMapper.countCollection(userId));
         data.put("like", apUserStatisticsMapper.countLike(userId));
         data.put("comment", apUserStatisticsMapper.countComment(userId));
+        return ResponseResult.okResult(data);
+    }
+
+    @Override
+    public ResponseResult follows(PageDto dto) {
+        return pageRelations(dto, true);
+    }
+
+    @Override
+    public ResponseResult fans(PageDto dto) {
+        return pageRelations(dto, false);
+    }
+
+    /**
+     * 关注 / 粉丝列表共用的分页逻辑
+     *
+     * @param follow true 查我关注的，false 查我的粉丝
+     */
+    private ResponseResult pageRelations(PageDto dto, boolean follow) {
+        ApUser user = AppThreadLocalUtil.getUser();
+        if (user == null || user.getId() == null || user.getId() <= 0) {
+            return ResponseResult.errorResult(AppHttpCodeEnum.NEED_LOGIN);
+        }
+        int pageNum = dto == null || dto.getPageNum() == null || dto.getPageNum() < 1 ? 1 : dto.getPageNum();
+        int pageSize = dto == null || dto.getPageSize() == null || dto.getPageSize() < 1
+                ? 10 : Math.min(dto.getPageSize(), 50);
+
+        Page<UserRelationVo> page = follow
+                ? apUserRelationMapper.listFollows(new Page<>(pageNum, pageSize), user.getId())
+                : apUserRelationMapper.listFans(new Page<>(pageNum, pageSize), user.getId());
+
+        Map<String, Object> data = new HashMap<>(4);
+        data.put("total", page.getTotal());
+        data.put("pageNum", pageNum);
+        data.put("pageSize", pageSize);
+        data.put("list", page.getRecords());
         return ResponseResult.okResult(data);
     }
 }

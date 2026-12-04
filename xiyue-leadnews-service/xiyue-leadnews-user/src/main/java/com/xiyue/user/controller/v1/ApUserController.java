@@ -1,6 +1,7 @@
 package com.xiyue.user.controller.v1;
 
 import com.xiyue.model.behavior.dtos.UserFollowDto;
+import com.xiyue.model.common.dtos.PageDto;
 import com.xiyue.model.common.dtos.ResponseResult;
 import com.xiyue.model.user.pojos.ApUser;
 import com.xiyue.user.service.ApUserService;
@@ -57,5 +58,17 @@ public class ApUserController {
     @ApiOperation("个人中心统计：关注/粉丝/收藏/点赞/评论")
     public ResponseResult statistics() {
         return apUserService.statistics();
+    }
+
+    @PostMapping("/follows")
+    @ApiOperation("我关注的作者")
+    public ResponseResult follows(@RequestBody(required = false) PageDto dto) {
+        return apUserService.follows(dto);
+    }
+
+    @PostMapping("/fans")
+    @ApiOperation("我的粉丝")
+    public ResponseResult fans(@RequestBody(required = false) PageDto dto) {
+        return apUserService.fans(dto);
     }
 }

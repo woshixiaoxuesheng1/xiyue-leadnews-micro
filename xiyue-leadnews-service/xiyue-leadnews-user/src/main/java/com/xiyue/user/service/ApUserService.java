@@ -3,6 +3,7 @@ package com.xiyue.user.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.xiyue.model.behavior.dtos.UserFollowDto;
 import com.xiyue.model.common.dtos.LoginDto;
+import com.xiyue.model.common.dtos.PageDto;
 import com.xiyue.model.common.dtos.ResponseResult;
 import com.xiyue.model.user.pojos.ApUser;
 
@@ -35,4 +36,14 @@ public interface ApUserService extends IService<ApUser> {
      * 当前用户个人中心统计：关注、粉丝、收藏、点赞、评论
      */
     ResponseResult statistics();
+
+    /**
+     * 我关注的作者（分页）
+     */
+    ResponseResult follows(PageDto dto);
+
+    /**
+     * 我的粉丝（分页）
+     */
+    ResponseResult fans(PageDto dto);
 }
