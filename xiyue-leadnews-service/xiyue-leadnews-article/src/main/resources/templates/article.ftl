@@ -15,6 +15,10 @@
 
 <body>
 <div id="app">
+    <div class="article-nav">
+        <div class="article-nav-back" @click="handleBack">返回</div>
+    </div>
+
     <div class="article">
         <van-row>
             <van-col span="24" class="article-title" v-html="title"></van-col>
