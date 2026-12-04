@@ -61,6 +61,12 @@ public class ApLikesBehaviorServiceImpl implements ApLikesBehaviorService {
             behaviorRecordService.record(user.getId(), dto.getArticleId(), ApArticleBehavior.TYPE_LIKE, (short) 0);
             behaviorMapper.updateArticleLikes(dto.getArticleId(), 1);
         } else {
+            // 取消点赞前先校验是否真的点过赞，避免重复取消导致计数被多扣
+            Object obj = cacheService.hGet(
+                    BehaviorConstants.LIKE_BEHAVIOR + dto.getArticleId().toString(), user.getId().toString());
+            if (obj == null) {
+                return ResponseResult.errorResult(AppHttpCodeEnum.PARAM_INVALID, "尚未点赞");
+            }
             // 删除当前key
             log.info("删除当前key:{}, {}", dto.getArticleId(), user.getId());
             cacheService.hDelete(BehaviorConstants.LIKE_BEHAVIOR + dto.getArticleId().toString(), user.getId().toString());
