@@ -28,15 +28,33 @@ CREATE TABLE IF NOT EXISTS `ap_article_behavior` (
 -- -------------------------------------------------------------
 -- 2. 用户关注作者关系
 --    沿用黑马原版已有的 ap_user_follow(关注) / ap_user_fan(粉丝) 两张表，
---    只补唯一索引避免重复关注（索引已存在时该语句会报 Duplicate key name，可忽略）。
+--    只补唯一索引避免重复关注；脚本可重复执行。
 -- -------------------------------------------------------------
 USE leadnews_user;
 
-ALTER TABLE `ap_user_follow`
-    ADD UNIQUE KEY `uk_user_follow` (`user_id`, `follow_id`);
+SET @exists := (SELECT COUNT(*)
+                FROM information_schema.statistics
+                WHERE table_schema = 'leadnews_user'
+                  AND table_name = 'ap_user_follow'
+                  AND index_name = 'uk_user_follow');
+SET @sql := IF(@exists = 0,
+               'ALTER TABLE ap_user_follow ADD UNIQUE KEY uk_user_follow (user_id, follow_id)',
+               'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
-ALTER TABLE `ap_user_fan`
-    ADD UNIQUE KEY `uk_user_fans` (`user_id`, `fans_id`);
+SET @exists := (SELECT COUNT(*)
+                FROM information_schema.statistics
+                WHERE table_schema = 'leadnews_user'
+                  AND table_name = 'ap_user_fan'
+                  AND index_name = 'uk_user_fans');
+SET @sql := IF(@exists = 0,
+               'ALTER TABLE ap_user_fan ADD UNIQUE KEY uk_user_fans (user_id, fans_id)',
+               'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- 后续评论相关表回到文章域
 USE leadnews_article;
