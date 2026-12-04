@@ -1,5 +1,5 @@
 /**
- * 「我的」页面交互回归：收藏 / 历史 / 评论三个 tab
+ * 「我的」页面交互回归：收藏 / 点赞 / 历史 / 评论 四个 tab + 关注/粉丝二级视图
  * 用法：node deploy/e2e-mine.js <cdp-port> <token>
  */
 'use strict';
@@ -56,45 +56,54 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     return null;
   };
+  const tabInfo = () => evaluate(`(function () {
+    return {
+      active: document.querySelector('.mine-tab--active') ? document.querySelector('.mine-tab--active').textContent.trim() : '',
+      count: document.querySelectorAll('.mine-item').length,
+      firstTitle: document.querySelector('.mine-title') ? document.querySelector('.mine-title').textContent.trim() : '',
+      meta: document.querySelector('.mine-meta') ? document.querySelector('.mine-meta').textContent.replace(/\\s+/g, ' ').trim() : ''
+    };
+  })()`);
 
   await send('Page.enable');
   await send('Page.navigate', {url: HOME});
-  await sleep(5000);
+  await sleep(5500);
 
-  const initial = await evaluate(`(function () {
+  const shots = {};
+  const result = {};
+
+  result.initial = await evaluate(`(function () {
     return {
       user: document.querySelector('.mine-name') ? document.querySelector('.mine-name').textContent.trim() : '',
       stats: Array.prototype.map.call(document.querySelectorAll('.mine-stat'), function (el) {
         return el.querySelector('.mine-stat-label').textContent.trim() + '=' + el.querySelector('.mine-stat-num').textContent.trim();
       }),
       tabs: Array.prototype.map.call(document.querySelectorAll('.mine-tab'), function (el) { return el.textContent.trim(); }),
-      activeTab: document.querySelector('.mine-tab--active') ? document.querySelector('.mine-tab--active').textContent.trim() : '',
-      count: document.querySelectorAll('.mine-item').length,
-      firstTitle: document.querySelector('.mine-title') ? document.querySelector('.mine-title').textContent.trim() : ''
+      hasSubnav: !!document.querySelector('.mine-subnav')
     };
   })()`);
-
-  const shots = {};
+  result.collections = await tabInfo();
   shots.collection = await shot('mine-tab-collection.png');
 
+  // 点赞
   await evaluate(`document.querySelectorAll('.mine-tab')[1].click()`);
-  await sleep(2500);
-  const history = await evaluate(`(function () {
-    return {
-      activeTab: document.querySelector('.mine-tab--active').textContent.trim(),
-      count: document.querySelectorAll('.mine-item').length,
-      firstTitle: document.querySelector('.mine-title') ? document.querySelector('.mine-title').textContent.trim() : '',
-      meta: document.querySelector('.mine-meta') ? document.querySelector('.mine-meta').textContent.replace(/\\s+/g, ' ').trim() : ''
-    };
-  })()`);
+  await sleep(2200);
+  result.likes = await tabInfo();
+  shots.likes = await shot('mine-tab-likes.png');
+
+  // 历史
+  await evaluate(`document.querySelectorAll('.mine-tab')[2].click()`);
+  await sleep(2200);
+  result.history = await tabInfo();
   shots.history = await shot('mine-tab-history.png');
 
-  await evaluate(`document.querySelectorAll('.mine-tab')[2].click()`);
-  await sleep(2500);
-  const comments = await evaluate(`(function () {
+  // 评论
+  await evaluate(`document.querySelectorAll('.mine-tab')[3].click()`);
+  await sleep(2200);
+  result.comments = await evaluate(`(function () {
     var items = document.querySelectorAll('.mine-comment');
     return {
-      activeTab: document.querySelector('.mine-tab--active').textContent.trim(),
+      active: document.querySelector('.mine-tab--active').textContent.trim(),
       count: items.length,
       firstContent: items.length ? items[0].querySelector('.mine-comment-text').textContent.trim() : '',
       firstArticle: items.length ? items[0].querySelector('.mine-comment-article').textContent.trim() : ''
@@ -102,22 +111,63 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   })()`);
   shots.comments = await shot('mine-tab-comments.png');
 
-  const beforeClick = await evaluate('location.href');
+  // 点第一条评论跳文章
   await evaluate(`(function () {
     var el = document.querySelector('.mine-comment-article');
     if (el) el.click();
     return true;
   })()`);
-  await sleep(3000);
-  const afterClick = await evaluate(`(function () {
+  await sleep(3200);
+  result.afterCommentClick = await evaluate(`(function () {
     return {
       url: location.href,
-      hasBack: !!document.querySelector('.article-nav-back'),
-      title: document.querySelector('.article-title') ? document.querySelector('.article-title').textContent.trim() : ''
+      title: document.querySelector('.article-title') ? document.querySelector('.article-title').textContent.trim() : '',
+      hasBack: !!document.querySelector('.article-nav-back')
     };
   })()`);
 
-  console.log(JSON.stringify({initial, history, comments, beforeClick, afterClick, shots}, null, 2));
+  // 回我的页，点统计「关注」进二级视图
+  await send('Page.navigate', {url: HOME});
+  await sleep(4500);
+  await evaluate(`document.querySelectorAll('.mine-stat')[0].click()`);
+  await sleep(2200);
+  result.follows = await evaluate(`(function () {
+    var items = document.querySelectorAll('.mine-person');
+    return {
+      viewTitle: document.querySelector('.mine-subnav-title') ? document.querySelector('.mine-subnav-title').textContent.trim() : '',
+      hasTabbar: !!document.querySelector('.mine-tabs'),
+      count: items.length,
+      first: items.length ? items[0].querySelector('.mine-person-name').textContent.trim() : '',
+      firstTime: items.length ? items[0].querySelector('.mine-person-time').textContent.replace(/\\s+/g, ' ').trim() : ''
+    };
+  })()`);
+  shots.follows = await shot('mine-follows.png');
+
+  // 返回主视图
+  await evaluate(`document.querySelector('.mine-subnav-back').click()`);
+  await sleep(1500);
+  result.backToMain = await evaluate(`(function () {
+    return {
+      hasTabbar: !!document.querySelector('.mine-tabs'),
+      active: document.querySelector('.mine-tab--active') ? document.querySelector('.mine-tab--active').textContent.trim() : ''
+    };
+  })()`);
+
+  // 粉丝
+  await evaluate(`document.querySelectorAll('.mine-stat')[1].click()`);
+  await sleep(2200);
+  result.fans = await evaluate(`(function () {
+    var items = document.querySelectorAll('.mine-person');
+    return {
+      viewTitle: document.querySelector('.mine-subnav-title') ? document.querySelector('.mine-subnav-title').textContent.trim() : '',
+      count: items.length,
+      emptyText: document.querySelector('.mine-empty') ? document.querySelector('.mine-empty').textContent.trim() : ''
+    };
+  })()`);
+  shots.fans = await shot('mine-fans.png');
+
+  result.shots = shots;
+  console.log(JSON.stringify(result, null, 2));
   ws.close();
   process.exit(0);
 })().catch((e) => { console.error('FAILED', e.message); process.exit(1); });

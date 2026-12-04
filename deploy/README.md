@@ -64,7 +64,7 @@ Compose 的容器内存上限约束运行中的容器。Maven 构建容器上限
 | 页面 | 说明 | 逻辑 / 样式 |
 | --- | --- | --- |
 | `index.html` | 首页信息流：推荐 + 各频道、下拉刷新、上滑加载更多、点卡片进详情 | `js/home.js`、`css/home.css` |
-| `mine.html` | 我的：用户信息、关注/粉丝/收藏/点赞/评论统计、收藏/历史/评论三个 tab | `js/mine.js`、`css/mine.css` |
+| `mine.html` | 我的：用户信息、五项统计（可点进对应列表）、收藏/点赞/历史/评论四个 tab、关注与粉丝二级列表 | `js/mine.js`、`css/mine.css` |
 | `demo.html` | 详情页离线预览版（由 `article.ftl` 派生），正文改为调用详情接口动态渲染 | `js/index.js`、`css/index.css` |
 | `js/vue.min.js`、`js/vant.min.js`、`js/axios.min.js`、`css/vant.css` | 本地依赖，离线可用 | — |
 
@@ -80,9 +80,15 @@ Compose 的容器内存上限约束运行中的容器。Maven 构建容器上限
 | 接口 | 服务 | 说明 |
 | --- | --- | --- |
 | `POST /api/v1/my/collections` | article | 我的收藏，按收藏时间倒序，JOIN `ap_article` 取标题封面 |
+| `POST /api/v1/my/likes` | article | 我点赞的文章，复用同一段分页 SQL（`behavior_type=1`） |
 | `POST /api/v1/my/history` | article | 我的浏览历史，按最近阅读时间倒序 |
 | `POST /api/v1/comment/mine` | comment | 我的评论，带文章标题 |
+| `POST /api/v1/user/follows` | user | 我关注的作者，含昵称与头像 |
+| `POST /api/v1/user/fans` | user | 我的粉丝 |
 | `GET /api/v1/user/statistics` | user | 关注、粉丝、收藏、点赞、评论数；后三项跨库读 `leadnews_article` |
+
+> user 服务原先没有注册 MyBatis-Plus 分页插件，`Page` 查询的 `total` 恒为 0，
+> 关注/粉丝列表因此在 `UserApplication` 补了 `PaginationInnerInterceptor`。
 
 > 19 位雪花 id 的坑：`ap_article.id` 超出 JS `Number.MAX_SAFE_INTEGER`，直接以数字下发会被前端四舍五入成错误的 id。
 > `CommentMineVo.articleId` 因此声明为 `String`；新增返回文章 id 的 VO 时同样要用字符串。
@@ -114,9 +120,9 @@ node deploy/e2e-mine.js 9333 <app登录token>
 ```
 
 `e2e-home.js` 验证：频道列表渲染、首屏条数、滚动加载更多、切频道、点卡片跳详情（含返回按钮与标题）。
-`e2e-mine.js` 验证：三个 tab 切换、收藏/历史/评论列表内容、点评论跳对应文章。
+`e2e-mine.js` 验证：四个 tab 切换、点赞/收藏/历史/评论内容、点评论跳对应文章、统计点进关注/粉丝二级列表。
 
-造「我的」链路测试数据（收藏 3 篇、阅读 4 篇、评论 2 条）：
+造「我的」链路测试数据（收藏 3 篇、阅读 4 篇、点赞 3 篇、评论 2 条、关注 2 位作者）：
 
 ```sh
 bash deploy/seed-mine.sh

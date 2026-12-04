@@ -37,6 +37,24 @@ echo
 curl -s -X POST "$CM/api/v1/comment/save" -H "$H_JSON" -H "userId: 4" \
   -d "{\"articleId\":$second,\"content\":\"补充一点：索引失效还有隐式类型转换这种情况。\"}" | head -c 200
 echo
+# 点赞（第 5-7 篇，避开已收藏的前三篇）
+i=0
+for id in $IDS; do
+  i=$((i+1))
+  if [ $i -ge 5 ] && [ $i -le 7 ]; then
+    r=$(curl -s -X POST "$BH/api/v1/likes_behavior" -H "$H_JSON" -H "userId: 4" \
+      -d "{\"articleId\":$id,\"type\":0,\"operation\":0}")
+    echo "点赞 $id -> $r"
+  fi
+done
+
+# 关注两个作者
+for author in 101 106; do
+  r=$(curl -s -X POST "$US/api/v1/user/user_follow" -H "$H_JSON" -H "userId: 4" \
+    -d "{\"authorId\":$author,\"operation\":0}")
+  echo "关注作者 $author -> $r"
+done
+
 echo "=== 统计 ==="
 curl -s "$US/api/v1/user/statistics" -H "userId: 4"
 echo
