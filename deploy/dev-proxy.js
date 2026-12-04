@@ -17,6 +17,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const PORT = Number(process.env.PORT || 8802);
 const ROOT = path.resolve(__dirname, '../../app-web');
@@ -51,7 +52,16 @@ function userIdFromToken(token) {
     if (!seg) {
       return null;
     }
-    const json = Buffer.from(seg.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+    const buf = Buffer.from(seg.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    let json;
+    try {
+      json = buf.toString('utf8');
+      // 校验是否为可解析 JSON
+      JSON.parse(json);
+    } catch (e) {
+      // app 端签发的 token payload 经过 GZIP 压缩（header 中 "zip":"GZIP"），需先解压
+      json = zlib.gunzipSync(buf).toString('utf8');
+    }
     const payload = JSON.parse(json);
     return payload && payload.id != null ? String(payload.id) : null;
   } catch (e) {
