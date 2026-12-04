@@ -38,6 +38,11 @@ public class ApMyServiceImpl implements ApMyService {
     }
 
     @Override
+    public ResponseResult likes(PageDto dto) {
+        return pageByBehavior(dto, ApArticleBehavior.TYPE_LIKE);
+    }
+
+    @Override
     public ResponseResult history(PageDto dto) {
         return pageByBehavior(dto, ApArticleBehavior.TYPE_READ);
     }

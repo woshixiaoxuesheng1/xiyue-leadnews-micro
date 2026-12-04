@@ -32,6 +32,12 @@ public class ApMyController {
         return apMyService.collections(dto);
     }
 
+    @PostMapping("/likes")
+    @ApiOperation("我点赞的文章")
+    public ResponseResult likes(@RequestBody(required = false) PageDto dto) {
+        return apMyService.likes(dto);
+    }
+
     @PostMapping("/history")
     @ApiOperation("我的浏览历史")
     public ResponseResult history(@RequestBody(required = false) PageDto dto) {
