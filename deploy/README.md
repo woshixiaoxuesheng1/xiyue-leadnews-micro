@@ -82,3 +82,35 @@ node deploy/dev-proxy.js
 ```
 
 代理会把 `/app/<service>/api/v1/**` 转发到对应服务端口，并按网关同样的规则从 token 解析 `userId` 请求头。
+
+## Redis 持久化
+
+点赞、收藏、阅读等行为依赖 Redis 做判重与计数缓存，进程重启或容器重建不能丢数据。
+仓库里的 `deploy/redis/` 提供了一套带持久化的 Redis 编排：
+
+- `redis.conf`：同时开启 RDB 与 AOF
+  - `appendonly yes` + `appendfsync everysec`：崩溃最多丢 1 秒
+  - `save 60 1 / 300 10 / 600 10000`：原默认是 `3600 1`（1 小时才落盘），已收紧到 60 秒
+  - `maxmemory 0` + `noeviction`：行为数据量小，避免淘汰掉判重记录
+- `compose.yaml`：配置文件以只读方式挂载，数据落在命名卷 `xiyue-redis-data` 的 `/data`
+
+启动：
+
+```sh
+docker compose -f deploy/redis/compose.yaml up -d
+docker exec -it xiyue-redis redis-cli -a leadnews INFO persistence
+```
+
+关键指标：`aof_enabled:1`、`aof_last_write_status:ok`、`rdb_last_bgsave_status:ok`。
+
+验证重启不丢数据：
+
+```sh
+docker exec -it xiyue-redis redis-cli -a leadnews set persistence-check ok
+docker restart xiyue-redis
+docker exec -it xiyue-redis redis-cli -a leadnews get persistence-check   # 应返回 ok
+```
+
+> 注意：如果 Redis 直接 `redis-server` 启动而没带配置文件，`CONFIG SET appendonly yes`
+> 只在当前进程内生效，重启后会退回默认值（AOF 关闭、RDB 1 小时）。
+> 必须用上面的 compose 或 `redis-server /path/redis.conf` 启动，持久化才是永久的。
