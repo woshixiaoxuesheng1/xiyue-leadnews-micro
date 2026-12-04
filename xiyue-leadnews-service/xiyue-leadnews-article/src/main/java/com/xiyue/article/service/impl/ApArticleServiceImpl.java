@@ -34,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -111,6 +112,12 @@ public class ApArticleServiceImpl  extends ServiceImpl<ApArticleMapper, ApArticl
      */
     @Override
     public ResponseResult loadFirst(ArticleHomeDto dto, Short type, boolean firstPage) {
+        // 频道为空时按默认频道取热点，避免缓存 key 拼成 null
+        if (dto != null && StringUtils.isEmpty(dto.getTag())) {
+            dto.setTag(ArticleConstants.DEFAULT_TAG);
+        }
+        int size = dto.getSize() == null || dto.getSize() <= 0 ? 10 : dto.getSize();
+
         // 如果是第一页 加载热点文章
         if (firstPage){
             // 取出缓存中的热点文章 类型为String
@@ -121,7 +128,29 @@ public class ApArticleServiceImpl  extends ServiceImpl<ApArticleMapper, ApArticl
                 List<HotArticleVo> hotArticleVoList = JSON.parseArray(jsonStr, HotArticleVo.class);
                 // 判断hotArticleVoList是否为空
                 if (hotArticleVoList != null && !hotArticleVoList.isEmpty()){
-                    return ResponseResult.okResult(hotArticleVoList);
+                    if (hotArticleVoList.size() >= size) {
+                        return ResponseResult.okResult(hotArticleVoList.subList(0, size));
+                    }
+                    // 热点缓存不足一页时继续向下补齐，否则首屏只会渲染出缓存里的这几篇
+                    List<Object> result = new ArrayList<>(hotArticleVoList);
+                    Date minTime = null;
+                    for (HotArticleVo vo : hotArticleVoList) {
+                        if (vo.getPublishTime() != null && (minTime == null || vo.getPublishTime().before(minTime))) {
+                            minTime = vo.getPublishTime();
+                        }
+                    }
+                    if (minTime != null) {
+                        ArticleHomeDto moreDto = new ArticleHomeDto();
+                        moreDto.setTag(dto.getTag());
+                        moreDto.setSize(size - hotArticleVoList.size());
+                        moreDto.setMinBehotTime(minTime);
+                        moreDto.setMaxBehotTime(new Date());
+                        List<ApArticle> rest = apArticleMapper.loadArticleList(moreDto, ArticleConstants.LOADTYPE_LOAD_MORE);
+                        if (rest != null && !rest.isEmpty()) {
+                            result.addAll(rest);
+                        }
+                    }
+                    return ResponseResult.okResult(result);
                 }
             }
         }
