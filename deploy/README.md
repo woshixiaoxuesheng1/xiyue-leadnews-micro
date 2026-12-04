@@ -57,16 +57,22 @@ docker stats
 
 Compose 的容器内存上限约束运行中的容器。Maven 构建容器上限为 1.5 GB，Java 堆上限为 1 GB。若虚拟机内存较小，或希望降低部署期间的峰值内存和停机时间，可在 CI 中构建并推送运行镜像，再在虚拟机上执行 `docker compose pull` 和 `docker compose up -d`，避免在虚拟机上编译。
 
-## app 端文章详情页前端
+## app 端 H5 前端
 
-文章详情页由 article 服务用 `article.ftl` 静态化后写入 MinIO 的 `leadnews` 桶，页面以 `/leadnews/js/*`、`/leadnews/css/*` 绝对路径引用资源，因此前端资源必须以 `js/`、`css/` 前缀落在同一个桶里。
+前端代码所在位置：`app-web/leadnews`（与仓库同级目录，独立维护）。页面以 `/leadnews/js/*`、`/leadnews/css/*` 绝对路径引用资源，因此资源必须以 `js/`、`css/` 前缀落在同一个桶里。
 
-前端代码所在位置：`app-web/leadnews`（与仓库同级目录，独立维护）
+| 页面 | 说明 | 逻辑 / 样式 |
+| --- | --- | --- |
+| `index.html` | 首页信息流：推荐 + 各频道、下拉刷新、上滑加载更多、点卡片进详情 | `js/home.js`、`css/home.css` |
+| `demo.html` | 详情页离线预览版（由 `article.ftl` 派生），正文改为调用详情接口动态渲染 | `js/index.js`、`css/index.css` |
+| `js/vue.min.js`、`js/vant.min.js`、`js/axios.min.js`、`css/vant.css` | 本地依赖，离线可用 | — |
 
-- `js/index.js`：详情页全部交互逻辑（行为回显、点赞、不喜欢、收藏、关注、分享、阅读上报、评论与回复）
-- `css/index.css`：详情页样式
-- `js/vue.min.js`、`js/vant.min.js`、`js/axios.min.js`、`css/vant.css`：本地依赖，离线可用
-- `demo.html`：由 `article.ftl` 派生的离线预览页，用于不依赖 MinIO 的联调
+线上详情页由 article 服务用 `article.ftl` 静态化后写入 MinIO 的 `leadnews` 桶；首页是纯静态页，和 `js/`、`css/` 一起上传即可。
+
+首页涉及的两个后端约定：
+
+- **只读接口游客可访问**：`article/load`、`article/loadmore`、`article/loadnew`、`article/load_article_info`、`comment/load`、`comment_repay/load`、`channel/channels` 已在 APP 网关 `AuthorizeFilter` 白名单里，不带 token 也能刷首页；带 token 时仍会解析出 `userId`，用于回显点赞收藏状态。
+- **频道列表**：`GET /api/v1/channel/channels` 由 article 服务提供，直读 `leadnews_wemedia.wm_channel`（同实例跨库）。自媒体库和文章库同库部署时，把 `ApChannel` 的 `@TableName` 前缀去掉即可。
 
 资源上传到 MinIO：
 
@@ -78,10 +84,22 @@ MINIO_ENDPOINT=http://192.168.200.128:9000 MINIO_AK=minioadmin MINIO_SK=minioadm
 
 ```sh
 node deploy/dev-proxy.js
-# 打开 http://127.0.0.1:8802/leadnews/demo.html?articleId=<文章id>&authorId=<作者id>&token=<app登录token>
+# 首页
+# http://127.0.0.1:8802/leadnews/index.html
+# 详情页
+# http://127.0.0.1:8802/leadnews/demo.html?articleId=<文章id>&token=<app登录token>
 ```
 
 代理会把 `/app/<service>/api/v1/**` 转发到对应服务端口，并按网关同样的规则从 token 解析 `userId` 请求头。
+
+首页交互的自动化回归（需要先起无头 Chrome 并开调试端口）：
+
+```sh
+chrome --headless=new --remote-debugging-port=9333 --user-data-dir=/tmp/cr about:blank
+node deploy/e2e-home.js 9333
+```
+
+脚本会验证：频道列表渲染、首屏条数、滚动加载更多、切频道、点卡片跳详情（含返回按钮与标题）。
 
 ## Redis 持久化
 

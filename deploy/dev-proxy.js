@@ -133,7 +133,7 @@ http.createServer((req, res) => {
   const pathname = url.pathname;
 
   if (pathname === '/' || pathname === '') {
-    res.writeHead(302, {Location: '/leadnews/demo.html'}).end();
+    res.writeHead(302, {Location: '/leadnews/index.html'}).end();
     return;
   }
   if (pathname.startsWith('/app/')) {
@@ -143,5 +143,6 @@ http.createServer((req, res) => {
   serveStatic(req, res, pathname);
 }).listen(PORT, '127.0.0.1', () => {
   console.log('dev-proxy listening on http://127.0.0.1:' + PORT);
-  console.log('详情页预览: http://127.0.0.1:' + PORT + '/leadnews/demo.html?articleId=xxx&token=xxx');
+  console.log('首页:   http://127.0.0.1:' + PORT + '/leadnews/index.html');
+  console.log('详情页: http://127.0.0.1:' + PORT + '/leadnews/demo.html?articleId=xxx&token=xxx');
 });
