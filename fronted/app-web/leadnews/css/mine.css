@@ -1,0 +1,407 @@
+/* ==========================================================================
+   习悦头条 · 我的（收藏 / 历史 / 评论）
+   ========================================================================== */
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    background: #f5f6f8;
+    color: #222;
+    font-size: 3.73vw;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+}
+
+#app {
+    min-height: 100vh;
+    padding-bottom: calc(4vw + env(safe-area-inset-bottom));
+}
+
+/* ------------------------------ 顶部信息区 ------------------------------ */
+
+.mine-header {
+    padding: 0 4vw 4.53vw;
+    background: linear-gradient(135deg, #e93b3d 0%, #ff6b52 100%);
+    color: #fff;
+}
+
+.mine-nav {
+    display: flex;
+    align-items: center;
+    height: 11.47vw;
+    padding: 0;
+}
+
+.mine-nav-back {
+    display: flex;
+    align-items: center;
+    font-size: 3.73vw;
+    color: #fff;
+    opacity: 0.92;
+}
+
+.mine-nav-back::before {
+    content: '';
+    width: 2.4vw;
+    height: 2.4vw;
+    margin-right: 1.87vw;
+    border-left: 0.4vw solid #fff;
+    border-bottom: 0.4vw solid #fff;
+    transform: rotate(45deg);
+}
+
+.mine-user {
+    display: flex;
+    align-items: center;
+    padding: 2.67vw 0 4vw;
+}
+
+.mine-avatar {
+    flex: 0 0 auto;
+    width: 16vw;
+    height: 16vw;
+    margin-right: 3.2vw;
+    border-radius: 50%;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mine-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.mine-avatar-text {
+    font-size: 5.87vw;
+    font-weight: 500;
+    color: #fff;
+}
+
+.mine-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.mine-name {
+    font-size: 5.07vw;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.mine-sub {
+    margin-top: 0.8vw;
+    font-size: 2.93vw;
+    opacity: 0.82;
+}
+
+/* ------------------------------ 统计 ------------------------------ */
+
+.mine-stats {
+    display: flex;
+    padding: 3.2vw 0;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 2.4vw;
+}
+
+.mine-stat {
+    flex: 1;
+    text-align: center;
+    position: relative;
+}
+
+.mine-stat + .mine-stat::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 1px;
+    height: 6.4vw;
+    margin-top: -3.2vw;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.mine-stat-num {
+    font-size: 4.27vw;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.mine-stat-label {
+    margin-top: 0.53vw;
+    font-size: 2.4vw;
+    opacity: 0.85;
+}
+
+/* ------------------------------ tab ------------------------------ */
+
+.mine-tabs {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid #f2f3f5;
+}
+
+.mine-tab {
+    position: relative;
+    flex: 1;
+    height: 11.73vw;
+    line-height: 11.73vw;
+    text-align: center;
+    font-size: 3.73vw;
+    color: #666;
+}
+
+.mine-tab--active {
+    color: #1a1a1a;
+    font-weight: 600;
+}
+
+.mine-tab--active::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 6.4vw;
+    height: 0.53vw;
+    margin-left: -3.2vw;
+    border-radius: 0.4vw;
+    background: #e93b3d;
+}
+
+/* ------------------------------ 列表 ------------------------------ */
+
+.mine-list {
+    background: #fff;
+}
+
+.mine-item {
+    padding: 3.73vw 3.2vw;
+    border-bottom: 1px solid #f2f3f5;
+}
+
+.mine-item:active {
+    background: #fafafa;
+}
+
+.mine-row {
+    display: flex;
+    align-items: flex-start;
+}
+
+.mine-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.mine-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 4.27vw;
+    line-height: 1.45;
+    color: #1a1a1a;
+    word-break: break-word;
+}
+
+.mine-thumb {
+    flex: 0 0 26.67vw;
+    width: 26.67vw;
+    height: 19.47vw;
+    margin-left: 2.4vw;
+    border-radius: 1.07vw;
+    overflow: hidden;
+    background: #f2f3f5;
+}
+
+.mine-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mine-meta {
+    display: flex;
+    align-items: center;
+    margin-top: 1.87vw;
+    font-size: 2.93vw;
+    color: #9a9ea6;
+    white-space: nowrap;
+}
+
+.mine-meta > span {
+    flex: 0 0 auto;
+}
+
+.mine-meta .dot {
+    width: 0.53vw;
+    height: 0.53vw;
+    margin: 0 1.33vw;
+    border-radius: 50%;
+    background: #d8dade;
+}
+
+/* ------------------------------ 评论项 ------------------------------ */
+
+.mine-comment {
+    padding: 3.73vw 3.2vw;
+    border-bottom: 1px solid #f2f3f5;
+}
+
+.mine-comment-text {
+    font-size: 3.73vw;
+    line-height: 1.6;
+    color: #1a1a1a;
+    word-break: break-word;
+}
+
+.mine-comment-article {
+    margin-top: 1.6vw;
+    padding: 1.87vw 2.4vw;
+    background: #f7f8fa;
+    border-radius: 1.07vw;
+    font-size: 3.2vw;
+    color: #576b95;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* ------------------------------ 状态 ------------------------------ */
+
+.mine-empty {
+    padding: 20vw 8vw;
+    text-align: center;
+    font-size: 3.47vw;
+    color: #9a9ea6;
+    background: #fff;
+}
+
+.mine-login-tip {
+    padding: 12vw 8vw;
+    text-align: center;
+    background: #fff;
+}
+
+.mine-login-tip p {
+    margin: 0 0 4vw;
+    font-size: 3.47vw;
+    color: #9a9ea6;
+}
+
+.mine-login-tip button {
+    padding: 2.4vw 8vw;
+    border: none;
+    border-radius: 8vw;
+    background: #e93b3d;
+    font-size: 3.47vw;
+    color: #fff;
+}
+
+.van-list__finished-text,
+.van-list__loading,
+.van-pull-refresh__head {
+    font-size: 3.2vw;
+    color: #9a9ea6;
+}
+
+/* ------------------------------ 关注 / 粉丝二级视图 ------------------------------ */
+
+.mine-subnav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 11.73vw;
+    background: #fff;
+    border-bottom: 1px solid #f2f3f5;
+}
+
+.mine-subnav-back {
+    position: absolute;
+    left: 3.2vw;
+    display: flex;
+    align-items: center;
+    font-size: 3.73vw;
+    color: #333;
+}
+
+.mine-subnav-back::before {
+    content: '';
+    width: 2.4vw;
+    height: 2.4vw;
+    margin-right: 1.87vw;
+    border-left: 0.4vw solid #333;
+    border-bottom: 0.4vw solid #333;
+    transform: rotate(45deg);
+}
+
+.mine-subnav-title {
+    font-size: 4vw;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.mine-person {
+    display: flex;
+    align-items: center;
+    padding: 3.2vw;
+    background: #fff;
+    border-bottom: 1px solid #f2f3f5;
+}
+
+.mine-person-avatar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 11.73vw;
+    height: 11.73vw;
+    margin-right: 3.2vw;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #f2f3f5;
+    font-size: 4.8vw;
+    color: #9a9ea6;
+}
+
+.mine-person-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mine-person-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.mine-person-name {
+    font-size: 3.73vw;
+    color: #1a1a1a;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.mine-person-time {
+    margin-top: 0.53vw;
+    font-size: 2.93vw;
+    color: #9a9ea6;
+}

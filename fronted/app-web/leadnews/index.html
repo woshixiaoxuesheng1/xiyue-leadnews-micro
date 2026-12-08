@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+    <title>习悦头条</title>
+    <style>[v-cloak] { display: none; }</style>
+    <!-- 引入 Vant 样式文件（与详情页共用同一份本地资源） -->
+    <link rel="stylesheet" href="/leadnews/css/vant.css">
+    <!-- 首页样式 -->
+    <link rel="stylesheet" href="/leadnews/css/home.css">
+</head>
+
+<body>
+<div id="app" v-cloak>
+    <div class="home-header">
+        <div class="home-brand">习悦头条</div>
+        <div class="home-search" @click="handleSearch">
+            <span class="home-search-icon"></span>
+            <span>搜索你感兴趣的内容</span>
+        </div>
+        <div class="home-mine" @click="openMine"></div>
+    </div>
+
+    <div class="home-channels" ref="channels">
+        <div class="channel-item"
+             :class="{'channel-item--active': index === activeIndex}"
+             v-for="(channel, index) in channels"
+             :key="channel.id"
+             @click="selectChannel(index)">{{ channel.name }}</div>
+    </div>
+
+    <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
+        <van-list v-model="loading"
+                  :finished="finished"
+                  :error.sync="loadError"
+                  :finished-text="list.length ? '没有更多了' : ''"
+                  error-text="加载失败，点击重试"
+                  :immediate-check="false"
+                  @load="onLoad">
+            <div class="feed" v-if="list.length">
+                <div class="feed-item" v-for="item in list" :key="item.id" @click="openArticle(item)">
+                    <div class="feed-row">
+                        <div class="feed-text">
+                            <div class="feed-title">{{ item.title }}</div>
+                            <div class="feed-meta">
+                                <span class="author">{{ item.authorName }}</span>
+                                <span class="dot"></span>
+                                <span>{{ item.comment }} 评论</span>
+                                <span class="dot"></span>
+                                <span>{{ item.timeText }}</span>
+                            </div>
+                        </div>
+                        <div class="feed-thumb" v-if="item.layout === 1">
+                            <img :src="item.images[0]" @error="onImgError" alt="">
+                        </div>
+                    </div>
+                    <div class="feed-imgs" v-if="item.layout > 1">
+                        <div class="img-wrap" v-for="(img, index) in item.images" :key="index">
+                            <img :src="img" @error="onImgError" alt="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="home-empty" v-if="finished && !list.length">该频道暂无内容</div>
+        </van-list>
+    </van-pull-refresh>
+
+    <div class="home-backtop" v-if="showBacktop" @click="scrollToTop"></div>
+</div>
+
+<script>window.API_BASE=(function(){var m=/[?&]apiBase=([^&]*)/.exec(location.search);return m?decodeURIComponent(m[1]):(window.API_BASE||"/app");})();</script>
+<!-- 本地依赖，避免 webview 访问外网 CDN -->
+<script src="/leadnews/js/vue.min.js"></script>
+<script src="/leadnews/js/vant.min.js"></script>
+<script src="/leadnews/js/axios.min.js"></script>
+<!-- 首页逻辑 -->
+<script src="/leadnews/js/home.js"></script>
+</body>
+
+</html>

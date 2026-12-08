@@ -35,4 +35,24 @@ spring:
             - Path=/search/**
           filters:
             - StripPrefix= 1
-        
+        # 行为微服务（点赞/不喜欢/阅读/转发/分享/曝光）
+        - id: leadnews-behavior
+          uri: lb://leadnews-behavior
+          predicates:
+            - Path=/behavior/**
+          filters:
+            - StripPrefix= 1
+        # 评论微服务（评论与评论回复）
+        - id: leadnews-comment
+          uri: lb://leadnews-comment
+          predicates:
+            - Path=/comment/**
+          filters:
+            - StripPrefix= 1
+        # 定时任务微服务
+        - id: leadnews-schedule
+          uri: lb://leadnews-schedule
+          predicates:
+            - Path=/schedule/**
+          filters:
+            - StripPrefix= 1

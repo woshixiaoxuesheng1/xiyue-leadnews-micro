@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+    <title>我的 · 习悦头条</title>
+    <style>[v-cloak] { display: none; }</style>
+    <link rel="stylesheet" href="/leadnews/css/vant.css">
+    <link rel="stylesheet" href="/leadnews/css/mine.css">
+</head>
+
+<body>
+<div id="app" v-cloak>
+    <div class="mine-header">
+        <div class="mine-nav">
+            <div class="mine-nav-back" @click="goHome">{{ view === 'main' ? '返回' : '首页' }}</div>
+        </div>
+
+        <div class="mine-user">
+            <div class="mine-avatar">
+                <img v-if="user.image" :src="user.image" @error="onAvatarError" alt="">
+                <span v-else class="mine-avatar-text">{{ initial }}</span>
+            </div>
+            <div class="mine-info">
+                <div class="mine-name">{{ user.name || (loggedIn ? '习悦用户' : '未登录') }}</div>
+                <div class="mine-sub" v-if="loggedIn">ID {{ user.id }}</div>
+                <div class="mine-sub" v-else>登录后可同步收藏与浏览记录</div>
+            </div>
+        </div>
+
+        <div class="mine-stats">
+            <div class="mine-stat" v-for="item in stats" :key="item.key" @click="handleStatClick(item.key)">
+                <div class="mine-stat-num">{{ item.value }}</div>
+                <div class="mine-stat-label">{{ item.label }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mine-tabs" v-if="view === 'main'">
+        <div class="mine-tab"
+             v-for="(tab, index) in tabs"
+             :key="tab.key"
+             :class="{'mine-tab--active': index === activeTab}"
+             @click="switchTab(index)">{{ tab.label }}</div>
+    </div>
+
+    <div class="mine-subnav" v-else>
+        <div class="mine-subnav-back" @click="backToMain">返回</div>
+        <div class="mine-subnav-title">{{ viewTitle }}</div>
+    </div>
+
+    <div class="mine-login-tip" v-if="ready && !loggedIn">
+        <p>登录后可以查看你的收藏、浏览历史和评论</p>
+        <button @click="goHome">去首页逛逛</button>
+    </div>
+
+    <div class="mine-login-tip" v-else-if="!ready">
+        <p>正在加载…</p>
+    </div>
+
+    <van-pull-refresh v-else v-model="refreshing" @refresh="onRefresh">
+        <van-list v-model="loading"
+                  :finished="finished"
+                  :error.sync="loadError"
+                  :finished-text="list.length ? '没有更多了' : ''"
+                  error-text="加载失败，点击重试"
+                  :immediate-check="false"
+                  @load="onLoad">
+
+            <div class="mine-list" v-if="view === 'main' && currentKey !== 'comments' && list.length">
+                <div class="mine-item" v-for="item in list" :key="item.id" @click="openArticle(item)">
+                    <div class="mine-row">
+                        <div class="mine-text">
+                            <div class="mine-title">{{ item.title }}</div>
+                            <div class="mine-meta">
+                                <span>{{ item.authorName }}</span>
+                                <span class="dot"></span>
+                                <span>{{ actionLabel }} {{ item.timeText }}</span>
+                            </div>
+                        </div>
+                        <div class="mine-thumb" v-if="item.layout === 1">
+                            <img :src="item.images[0]" @error="onImgError" alt="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mine-list" v-if="view === 'main' && currentKey === 'comments' && list.length">
+                <div class="mine-comment" v-for="item in list" :key="item.id">
+                    <div class="mine-comment-text">{{ item.content }}</div>
+                    <div class="mine-comment-article" @click="openArticleById(item.articleId)">
+                        《{{ item.articleTitle || '文章已删除' }}》
+                    </div>
+                    <div class="mine-meta">
+                        <span>{{ item.timeText }}</span>
+                        <span class="dot"></span>
+                        <span>{{ item.likes }} 赞</span>
+                        <span class="dot"></span>
+                        <span>{{ item.reply }} 回复</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mine-list" v-if="(view === 'follows' || view === 'fans') && list.length">
+                <div class="mine-person" v-for="item in list" :key="item.id">
+                    <div class="mine-person-avatar">
+                        <img v-if="item.image" :src="item.image" @error="onAvatarError" alt="">
+                        <span v-else>{{ item.initial }}</span>
+                    </div>
+                    <div class="mine-person-info">
+                        <div class="mine-person-name">{{ item.name }}</div>
+                        <div class="mine-person-time">
+                            {{ view === 'follows' ? '关注于 ' + item.timeText : item.timeText + ' 关注了你' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mine-empty" v-if="finished && !list.length">{{ emptyText }}</div>
+        </van-list>
+    </van-pull-refresh>
+</div>
+
+<script>window.API_BASE=(function(){var m=/[?&]apiBase=([^&]*)/.exec(location.search);return m?decodeURIComponent(m[1]):(window.API_BASE||"/app");})();</script>
+<script src="/leadnews/js/vue.min.js"></script>
+<script src="/leadnews/js/vant.min.js"></script>
+<script src="/leadnews/js/axios.min.js"></script>
+<script src="/leadnews/js/mine.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,243 @@
+/* ==========================================================================
+   习悦头条 · 文章详情页样式（750 设计稿，webview 内自适应）
+   ========================================================================== */
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #222;
+    font-size: 3.73vw;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+}
+
+#app {
+    padding-bottom: 16vw;
+}
+
+/* ------------------------------ 顶部返回栏 ------------------------------ */
+
+.article-nav {
+    display: flex;
+    align-items: center;
+    height: 11.73vw;
+    padding: 0 3.2vw;
+    background: #fff;
+    border-bottom: 1px solid #f5f5f5;
+}
+
+.article-nav-back {
+    display: flex;
+    align-items: center;
+    font-size: 3.73vw;
+    color: #333;
+}
+
+.article-nav-back::before {
+    content: '';
+    width: 2.4vw;
+    height: 2.4vw;
+    margin-right: 1.87vw;
+    border-left: 0.4vw solid #333;
+    border-bottom: 0.4vw solid #333;
+    transform: rotate(45deg);
+}
+
+/* ------------------------------ 文章主体 ------------------------------ */
+
+.article {
+    padding: 3.2vw 4vw 5.33vw;
+}
+
+.article-title {
+    font-size: 5.33vw;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #1a1a1a;
+    margin-bottom: 3.2vw;
+    word-break: break-all;
+}
+
+.article-header {
+    padding: 2.13vw 0 3.2vw;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.article-avatar {
+    width: 9.6vw;
+    height: 9.6vw;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #f5f5f5;
+}
+
+.article-header > .van-col:nth-child(2) {
+    font-size: 3.47vw;
+    color: #666;
+    line-height: 1.5;
+}
+
+.article-focus {
+    min-width: 17.33vw;
+    height: 7.47vw;
+    font-size: 3.2vw;
+}
+
+.article-content {
+    padding: 3.2vw 0;
+}
+
+.article-text {
+    font-size: 4.27vw;
+    line-height: 1.8;
+    color: #333;
+    margin-bottom: 3.2vw;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.article-image {
+    margin-bottom: 3.2vw;
+}
+
+.article-img {
+    display: block;
+    width: 100%;
+    border-radius: 1.07vw;
+}
+
+.article-image .van-image {
+    border-radius: 1.07vw;
+    overflow: hidden;
+}
+
+/* ------------------------------ 点赞 / 不喜欢 ------------------------------ */
+
+.article-action {
+    padding: 4vw 0;
+    border-top: 1px solid #f0f0f0;
+    border-bottom: 1px solid #f0f0f0;
+    margin-bottom: 2.67vw;
+}
+
+.article-action .van-button {
+    margin: 0 2.13vw;
+    min-width: 25.33vw;
+    height: 8.53vw;
+    font-size: 3.47vw;
+}
+
+.article-like {
+    background: #fff5f5;
+    border-color: #ffe0e0;
+    color: #e93b3d;
+}
+
+.article-unlike {
+    background: #f7f8fa;
+    border-color: #eceef2;
+    color: #666;
+}
+
+/* ------------------------------ 评论列表 ------------------------------ */
+
+.article-comment,
+.article-comment-reply {
+    padding: 3.47vw 0;
+    border-bottom: 1px solid #f5f5f5;
+}
+
+.comment-author {
+    font-size: 3.47vw;
+    color: #576b95;
+    font-weight: 600;
+    margin-bottom: 1.07vw;
+}
+
+.comment-content {
+    font-size: 4vw;
+    line-height: 1.7;
+    color: #333;
+    word-break: break-word;
+}
+
+.comment-time {
+    font-size: 2.93vw;
+    color: #b0b0b0;
+    margin-top: 1.33vw;
+}
+
+.article-comment .van-button,
+.article-comment-reply .van-button {
+    min-width: 12vw;
+    height: 6.4vw;
+    padding: 0 2.13vw;
+    font-size: 2.93vw;
+    color: #999;
+    border-color: #f0f0f0;
+    background: #fafafa;
+    white-space: nowrap;
+}
+
+/* ------------------------------ 底部操作栏 ------------------------------ */
+
+.article-bottom-bar,
+.comment-reply-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    padding: 1.87vw 2.67vw;
+    background: #fff;
+    border-top: 1px solid #f0f0f0;
+    box-shadow: 0 -2px 1.6vw rgba(0, 0, 0, 0.04);
+}
+
+.article-bottom-bar .van-field,
+.comment-reply-bottom-bar .van-field {
+    padding: 0.8vw 2.67vw;
+    background: #f5f6f8;
+    border-radius: 4.27vw;
+}
+
+.article-bottom-bar .van-field__control,
+.comment-reply-bottom-bar .van-field__control {
+    font-size: 3.47vw;
+}
+
+.article-bottom-bar .van-button--icon,
+.comment-reply-bottom-bar .van-button--icon {
+    border: none;
+    background: transparent;
+    font-size: 5.33vw;
+    color: #333;
+}
+
+/* ------------------------------ 回复弹层 ------------------------------ */
+
+.van-popup--bottom {
+    border-radius: 3.2vw 3.2vw 0 0;
+    padding: 2.67vw 2.67vw 17.33vw;
+    overflow-y: auto;
+}
+
+.article-comment-reply {
+    padding: 2.67vw 0;
+}
+
+.van-list__finished-text,
+.van-list__loading,
+.van-empty__description {
+    font-size: 3.2vw;
+    color: #999;
+    padding: 3.2vw 0;
+    text-align: center;
+}
